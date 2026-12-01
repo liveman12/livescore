@@ -87,23 +87,33 @@ function saveState(){
     }
   }catch(e){}
 }
+function pushMatches(date, filter){
+  try{
+    let cur = window.history.state;
+    if(cur && cur.view==='matches' && cur.date===date && cur.filter===filter) return;
+    history.pushState({view:'matches', date:date, filter:filter}, '', '#');
+  }catch(e){}
+}
+function applyFilterUI(f){
+  document.getElementById('fAll').classList.toggle('active',f==='all');
+  document.getElementById('fLive').classList.toggle('active',f==='live');
+  document.getElementById('fFinished').classList.toggle('active',f==='finished');
+  document.getElementById('fUpcoming').classList.toggle('active',f==='upcoming');
+}
 function goBackManual(){
   let backDate = prevDate || document.getElementById('date').value;
   let backFilter = prevFilter || 'all';
   let backScroll = prevScroll || 0;
   document.getElementById('date').value = backDate;
   currentFilter = backFilter;
-  document.getElementById('fAll').classList.toggle('active',backFilter==='all');
-  document.getElementById('fLive').classList.toggle('active',backFilter==='live');
-  document.getElementById('fFinished').classList.toggle('active',backFilter==='finished');
-  document.getElementById('fUpcoming').classList.toggle('active',backFilter==='upcoming');
+  applyFilterUI(backFilter);
   try{ localStorage.setItem('lf_state', JSON.stringify({type:'matches', date:backDate, filter:backFilter})); }catch(e){}
   if(lastMatchesData){ renderMatches(lastMatchesData); } else { loadMatches(); }
   setTimeout(()=>{ window.scrollTo(0, backScroll); }, 50);
   setTimeout(()=>{ window.scrollTo(0, backScroll); }, 250);
 }
 function goBack(){
-  if(window.history.state && (window.history.state.view==='details' || window.history.state.view==='table')){
+  if(window.history.state && (window.history.state.view==='details' || window.history.state.view==='table' || window.history.state.view==='matches')){
     history.back();
     return;
   }
@@ -112,7 +122,20 @@ function goBack(){
 window.addEventListener('popstate', function(e){
   _fromPop=true;
   if(!e.state || e.state.view==='matches'){
-    goBackManual();
+    let d = (e.state && e.state.date) || prevDate || document.getElementById('date').value;
+    let f = (e.state && e.state.filter) || prevFilter || 'all';
+    prevDate = d; prevFilter = f;
+    document.getElementById('date').value = d;
+    currentFilter = f;
+    applyFilterUI(f);
+    let today = new Date().toISOString().slice(0,10);
+    let y = new Date(); y.setDate(y.getDate()-1);
+    let t = new Date(); t.setDate(t.getDate()+1);
+    document.getElementById('btnYesterday').classList.toggle('active', d===y.toISOString().slice(0,10));
+    document.getElementById('btnToday').classList.toggle('active', d===today);
+    document.getElementById('btnTomorrow').classList.toggle('active', d===t.toISOString().slice(0,10));
+    lastMatchesData = null;
+    loadMatches();
   } else if(e.state.view==='details'){
     loadDetails(e.state.match_id, e.state.league_id, true);
   } else if(e.state.view==='table'){
@@ -134,7 +157,7 @@ function refreshCurrent(){
   }
   loadMatches();
 }
-function setDate(offset){
+function setDate(offset, _noPush){
   let d = new Date(); d.setDate(d.getDate()+offset);
   document.getElementById('date').value = d.toISOString().slice(0,10);
   document.getElementById('btnYesterday').classList.remove('active');
@@ -145,19 +168,15 @@ function setDate(offset){
   if(offset===1) document.getElementById('btnTomorrow').classList.add('active');
   let want = offset===-1 ? 'finished' : offset===1 ? 'upcoming' : 'all';
   currentFilter = want;
-  document.getElementById('fAll').classList.toggle('active',want==='all');
-  document.getElementById('fLive').classList.toggle('active',want==='live');
-  document.getElementById('fFinished').classList.toggle('active',want==='finished');
-  document.getElementById('fUpcoming').classList.toggle('active',want==='upcoming');
+  applyFilterUI(want);
   lastMatchesData = null;
+  if(!_noPush && !_fromPop) pushMatches(document.getElementById('date').value, want);
   loadMatches();
 }
-function setFilter(f){
+function setFilter(f, _noPush){
   currentFilter=f;
-  document.getElementById('fAll').classList.toggle('active',f==='all');
-  document.getElementById('fLive').classList.toggle('active',f==='live');
-  document.getElementById('fFinished').classList.toggle('active',f==='finished');
-  document.getElementById('fUpcoming').classList.toggle('active',f==='upcoming');
+  applyFilterUI(f);
+  if(!_noPush && !_fromPop) pushMatches(document.getElementById('date').value, f);
   saveState();
   if(lastMatchesData) renderMatches(lastMatchesData);
 }
@@ -242,7 +261,7 @@ async function loadDetails(match_id, league_id, _noPush){
 (function(){
   let saved=null; try{ saved=JSON.parse(localStorage.getItem('lf_state')||'null'); }catch(e){}
   document.getElementById('date').value=new Date().toISOString().slice(0,10);
-  try{ history.replaceState({view:'matches'}, '', '#'); }catch(e){}
+  try{ history.replaceState({view:'matches', date:document.getElementById('date').value, filter:'all'}, '', '#'); }catch(e){}
   if(saved && saved.type==='details' && saved.match_id){
     _fromPop=true; loadDetails(saved.match_id, saved.league_id, true).then(()=>{ _fromPop=false; if(saved.tab && saved.tab!=='summary') showDetailTab(saved.tab); });
   } else if(saved && saved.type==='table' && saved.league){
@@ -250,7 +269,7 @@ async function loadDetails(match_id, league_id, _noPush){
   } else {
     if(saved && saved.type==='matches'){
       if(saved.date) document.getElementById('date').value=saved.date;
-      if(saved.filter) setFilter(saved.filter);
+      if(saved.filter) setFilter(saved.filter, true);
     }
     loadMatches();
   }
