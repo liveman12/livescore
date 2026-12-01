@@ -48,6 +48,8 @@ td,th{padding:8px;border-bottom:1px solid #333;text-align:left}
 .player{padding:6px 0;border-bottom:1px solid #2a2a2a;font-size:14px}
 tr.highlight{background:#004d2a !important}
 .cache-note{font-size:12px;color:#aaa}
+.live-badge{color:#ff3b30;font-weight:bold;animation:blink 1s infinite}
+.halves-line{color:#aaa;font-size:13px}
 </style>
 </head>
 <body>
@@ -276,6 +278,52 @@ async function showDetailTab(tab, force){
   }
   renderDetails();
 }
+function getMatchStatus(d1, header){
+  let stObj = header.status || (d1&&d1.data&&d1.data.status) || {};
+  let stRaw = "";
+  let minute = null, display = "";
+  if(typeof stObj==="string") stRaw=stObj;
+  else {
+    stRaw = stObj.status || stObj.display || stObj.state || "";
+    minute = stObj.minute ?? stObj.current_minute ?? stObj.time ?? null;
+    display = stObj.display || "";
+  }
+  if(!minute && d1&&d1.data){
+    minute = d1.data.minute ?? d1.data.current_minute ?? null;
+    if(!display) display = d1.data.display || "";
+  }
+  if(minute===null && d1&&d1.data&&d1.data.events&&d1.data.events.length>0){
+    let last = d1.data.events[d1.data.events.length-1];
+    if(last && last.time) { let m=parseInt(last.time); if(!isNaN(m)) minute=m; }
+  }
+  let stLow = String(stRaw+" "+display).toLowerCase();
+  let isLiveFlag = !!(stObj && stObj.is_live) || !!(d1&&d1.data&&d1.data.status&&d1.data.status.is_live) || !!(d1&&d1.data&&d1.data.is_live);
+  let isFinished = stLow.includes("finish") || stLow.includes("full_time") || stLow.includes("full time") || stLow.includes("ended") || stLow.includes("complete") || stLow.includes("closed");
+  if(display==="FT" || stRaw==="FT") isFinished=true;
+  let isPostponed = stLow.includes("postpon") || stLow.includes("cancel") || stLow.includes("abandon");
+  let isNotStarted = stLow.includes("not start") || stLow.includes("scheduled") || stLow.includes("upcoming") || stLow.includes("pre_match") || stLow.includes("prematch") || stLow.includes("not_started");
+  let minuteNum = minute!==null && minute!==undefined ? parseInt(minute) : null;
+  if(isNaN(minuteNum)) minuteNum=null;
+  let isLive = false;
+  if(isFinished) isLive=false;
+  else if(isLiveFlag) isLive=true;
+  else if(isPostponed) isLive=false;
+  else if(minuteNum!==null && minuteNum>0) isLive=true;
+  else if(stLow.includes("live") || stLow.includes("in_progress") || stLow.includes("inprogress") || stLow.includes("progress") || stLow.includes("playing") || stLow.includes("1st") || stLow.includes("2nd") || stLow.includes("half") || stLow.includes("'")) isLive=true;
+  let period = "";
+  if(isFinished) period="Full Time";
+  else if(isPostponed) period="Postponed";
+  else if(isNotStarted) period="Not Started";
+  else if(isLive){
+    if(stLow.includes("half time") || stLow.includes("halftime") || stLow.includes("ht")) period="Half Time";
+    else if(minuteNum!==null && minuteNum<=45) period="1st Half";
+    else if(minuteNum!==null && minuteNum>45) period="2nd Half";
+    else if(stLow.includes("1st")) period="1st Half";
+    else if(stLow.includes("2nd")) period="2nd Half";
+    else period="Live";
+  } else period="Full Time";
+  return {isFinished, isLive, isPostponed, isNotStarted, minute: minuteNum, display: display, stLow, period};
+}
 function renderDetails(){
   let d1=currentDetails.d1, d2=currentDetails.d2, d3=currentDetails.d3; let tab=currentDetails.tab; let header=(d1&&d1.data&&d1.data.header)||{}; let home=header.home||{}, away=header.away||{}; let homeName=currentDetails.homeName||home.name||"Home", awayName=currentDetails.awayName||away.name||"Away"; let homeScore=(home.score!==undefined&&home.score!==null)?home.score:""; let awayScore=(away.score!==undefined&&away.score!==null)?away.score:"";
   let html=`<button onclick="goBack()">⬅ Back</button>`;
@@ -283,11 +331,29 @@ function renderDetails(){
   let isGoalType=(t)=>{ t=(t||"").toLowerCase(); return t.includes("goal") && !t.includes("missed"); };
   let htH=0, htA=0;
   evs.forEach(e=>{ let mt=parseInt(e.time)||0; if(mt<=45 && isGoalType(e.type)){ let s=(e.side||"home").toLowerCase(); let isOwn=(e.type||"").toLowerCase().includes("own"); if(isOwn) s=(s==="home"?"away":"home"); if(s==="home") htH++; else htA++; }});
-  let ftH=(homeScore===""||homeScore===null)?0:Number(homeScore); let ftA=(awayScore===""||awayScore===null)?0:Number(awayScore);
-  let shH=Math.max(0,ftH-htH), shA=Math.max(0,ftA-htA);
-  let stRaw=""; if(header.status) stRaw=typeof header.status==="string"?header.status:(header.status.status||header.status.display||""); if(d1&&d1.data&&d1.data.status) stRaw=typeof d1.data.status==="string"?d1.data.status:(d1.data.status.status||"");
-  let stLow=String(stRaw).toLowerCase(); let statusText="Full Time"; if(stLow.includes("live")||stLow.includes("progress")||stLow.includes("1st")||stLow.includes("2nd")||stLow.includes("half")) statusText="LIVE"; else if(stLow.includes("postpon")) statusText="Postponed"; else if(stLow.includes("not")) statusText="Not Started";
-  html+=`<div class="scoreboard"><div style="font-size:12px;color:#aaa">${(d1&&d1.data&&d1.data.venue&&d1.data.venue.name)||""} ${d1&&d1.data&&d1.data.referee? "• Ref: "+d1.data.referee:""}</div><div class="big">${homeName}</div><div class="big">${homeScore} - ${awayScore}</div><div class="big">${awayName}</div><div style="margin-top:10px"><div class="score-line"><span>Full Time: </span><b>${ftH} - ${ftA}</b> <span>• ${statusText}</span></div><div class="score-line"><span>1st Half: </span><b>${htH} - ${htA}</b></div><div class="score-line"><span>2nd Half: </span><b>${shH} - ${shA}</b></div></div></div>`;
+  let curH=(homeScore===""||homeScore===null)?0:Number(homeScore); let curA=(awayScore===""||awayScore===null)?0:Number(awayScore);
+  let shH=Math.max(0,curH-htH), shA=Math.max(0,curA-htA);
+  let st = getMatchStatus(d1, header);
+  let topLine, halvesLine;
+  if(st.isFinished){
+    topLine = "Full Time";
+    halvesLine = `(${htH}-${htA}, ${shH}-${shA})`;
+  } else if(st.isLive){
+    if(st.period==="Half Time") topLine = "Half Time";
+    else if(st.minute!==null) topLine = `${st.period} - ${st.minute}'`;
+    else topLine = st.period;
+    halvesLine = `(${htH}-${htA}, ${shH}-${shA})`;
+  } else if(st.isPostponed){
+    topLine = "Postponed";
+    halvesLine = `(${htH}-${htA}, ${shH}-${shA})`;
+  } else if(st.isNotStarted){
+    topLine = "Not Started";
+    halvesLine = "";
+  } else {
+    topLine = "Full Time";
+    halvesLine = `(${htH}-${htA}, ${shH}-${shA})`;
+  }
+  html+=`<div class="scoreboard"><div style="font-size:12px;color:#aaa">${(d1&&d1.data&&d1.data.venue&&d1.data.venue.name)||""} ${d1&&d1.data&&d1.data.referee? "• Ref: "+d1.data.referee:""}</div><div style="font-size:13px;color:#aaa">${homeName} - ${awayName}</div><div class="big">${homeScore} - ${awayScore} <span class="halves-line">${halvesLine}</span></div><div class="${st.isLive?'live-badge':''}" style="margin-top:6px;font-weight:bold">${topLine}</div><div style="margin-top:10px"><div class="score-line"><span>1st Half: </span><b>${htH} - ${htA}</b></div><div class="score-line"><span>2nd Half: </span><b>${shH} - ${shA}</b></div></div></div>`;
   html+=`<div class="detail-tabs">
     <span class="${tab==='summary'?'active':''}" onclick="showDetailTab('summary')">Summary</span>
     <span class="${tab==='lineups'?'active':''}" onclick="showDetailTab('lineups')">Lineups</span>
@@ -305,7 +371,7 @@ function renderDetails(){
       let renderList=(list)=>{ let out=""; list.forEach(e=>{ let side=(e.side||"home").toLowerCase(); let player=(e.detail&&e.detail.player&&e.detail.player.name)||(e.detail&&e.detail.in_player&&e.detail.in_player.name)||""; let extra=""; if(e.detail&&e.detail.out_player) extra+=`<br><small>Out: ${e.detail.out_player.name||""}</small>`; if(e.detail&&e.detail.in_player) extra+=`<br><small>In: ${e.detail.in_player.name||""}</small>`; let cls=side==="away"?"away":"home"; out+=`<div class="event-row ${cls}"><div class="event-time">${e.time||""}'</div><div style="flex:1"><b>${iconFor(e.type)} ${e.type||""}</b><br>${player}${extra}</div></div>`; }); return out; };
       if(firstHalf.length>0){ html+=`<div class="half-head">1st Half: ${htH} - ${htA}</div>`+renderList(firstHalf); }
       if(secondHalf.length>0){ html+=`<div class="half-head">2nd Half: ${shH} - ${shA}</div>`+renderList(secondHalf); }
-      html+=`<div class="half-head">Full Time: ${ftH} - ${ftA}</div>`;
+      html+=`<div class="half-head">${st.isFinished?'Full Time':st.isLive?topLine:'Full Time'}: ${curH} - ${curA}</div>`;
     }
   }
   if(tab==='lineups'){ if(d2&&d2.success&&d2.data){ let form=d2.data.formation||{}; html+=`<p style="text-align:center">Formation: ${form.home||"-"} - ${form.away||"-"}</p>`; html+=`<div class="section-head">${homeName}</div>`; if(d2.data.home&&d2.data.home.starting) d2.data.home.starting.forEach(p=>{ html+=`<div class="player">${p.number||""} ${p.name} <span style="color:#aaa">${p.position||""}</span></div>`; }); else html+=`<p>Not released yet</p>`; html+=`<div class="section-head">${awayName}</div>`; if(d2.data.away&&d2.data.away.starting) d2.data.away.starting.forEach(p=>{ html+=`<div class="player">${p.number||""} ${p.name} <span style="color:#aaa">${p.position||""}</span></div>`; }); else html+=`<p>Not released yet</p>`; } else html+=`<p>Lineups not available yet</p>`; }
