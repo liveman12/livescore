@@ -58,21 +58,16 @@ function showTab(id){
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
   document.getElementById(id).classList.add('active');
 }
-
-// Yesterday / Today / Tomorrow
 function setDate(offset){
   let d = new Date();
   d.setDate(d.getDate() + offset);
-  let iso = d.toISOString().slice(0,10);
-  document.getElementById('date').value = iso;
-  // highlight active
+  document.getElementById('date').value = d.toISOString().slice(0,10);
   document.querySelectorAll('.date-row .small').forEach(b=>b.classList.remove('active'));
   if(offset===-1) document.getElementById('btnYesterday').classList.add('active');
   if(offset===0) document.getElementById('btnToday').classList.add('active');
   if(offset===1) document.getElementById('btnTomorrow').classList.add('active');
   loadMatches();
 }
-
 async function loadMatches(){
   showTab('matchesTab');
   document.getElementById('matches').innerHTML = "Loading...";
@@ -81,30 +76,26 @@ async function loadMatches(){
     let res = await fetch(`/api?type=matches&date=${date}`);
     let j = await res.json();
     if(!j.success){ document.getElementById('matches').innerHTML = "Error: " + j.message; return; }
-
-    // Group by Country + League
     let groups = {};
     j.data.matches.forEach(m=>{
-      let country = m.league.country || m.league.country_name || "World";
-      let leagueName = m.league.name;
+      if(!m.home || !m.away) return;
+      let country = (m.league && (m.league.country || m.league.country_name)) || "World";
+      let leagueName = (m.league && m.league.name) || "League";
       let key = country + " • " + leagueName;
       if(!groups[key]) groups[key] = [];
       groups[key].push(m);
     });
-
     let html = `<p>Credits: ${j.credits_remaining} | ${j.data.date} | ${j.data.matches.length} games</p>`;
-
     for(let groupName in groups){
-      // Group header = Country + League
       let first = groups[groupName][0];
-      let country = first.league.country || first.league.country_name || "World";
-      let leagueName = first.league.name;
+      let country = (first.league && (first.league.country || first.league.country_name)) || "World";
+      let leagueName = (first.league && first.league.name) || "League";
       html += `<div class="group-head"><span>🌍 ${country}</span><span>🏆 ${leagueName}</span></div>`;
       groups[groupName].forEach(m=>{
-        let isLive = m.status.is_live;
-        let timeText = isLive ? (m.status.display || m.status.minute + "'") : m.kickoff;
-        if(m.status.status === "finished") timeText = "FT";
-        if(m.status.status === "postponed") timeText = "PP";
+        let isLive = m.status && m.status.is_live;
+        let timeText = isLive ? (m.status.display || (m.status.minute ? m.status.minute + "'" : "LIVE")) : (m.kickoff || "");
+        if(m.status && m.status.status === "finished") timeText = "FT";
+        if(m.status && m.status.status === "postponed") timeText = "PP";
         let scoreText = (m.home.score === null || m.home.score === undefined || m.home.score === "") ? "vs" : `${m.home.score} - ${m.away.score}`;
         html += `<div class="card" onclick="loadDetails('${m.id}')">
           <div class="time ${isLive ? 'live' : ''}">${timeText}</div>
@@ -120,7 +111,6 @@ async function loadMatches(){
     document.getElementById('matches').innerHTML = html;
   }catch(e){ document.getElementById('matches').innerHTML = "Error: " + e.message; }
 }
-
 async function loadTable(){
   showTab('tableTab');
   document.getElementById('table').innerHTML = "Loading...";
@@ -133,7 +123,7 @@ async function loadTable(){
     if(j.data && j.data.standings && j.data.standings.length > 0 && j.data.standings[0].table) tableData = j.data.standings[0].table;
     else if(j.data && j.data.table) tableData = j.data.table;
     else if(j.data && Array.isArray(j.data)) tableData = j.data;
-    else { document.getElementById('table').innerHTML = "No standings yet for this league.<br>Raw: " + JSON.stringify(j).substring(0,500); return; }
+    else { document.getElementById('table').innerHTML = "No standings yet.<br>Raw: " + JSON.stringify(j).substring(0,500); return; }
     let html = `<h3>${league}</h3><table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>Pts</th></tr>`;
     tableData.forEach(r=>{
       let teamName = r.team?.name || r.team || "-";
@@ -143,7 +133,6 @@ async function loadTable(){
     document.getElementById('table').innerHTML = html;
   }catch(e){ document.getElementById('table').innerHTML = "Error: " + e.message; }
 }
-
 async function loadDetails(match_id){
   showTab('detailsTab');
   document.getElementById('details').innerHTML = "Loading...";
@@ -153,29 +142,44 @@ async function loadDetails(match_id){
       fetch(`/api?type=lineups&match_id=${match_id}`).then(r=>r.json()),
       fetch(`/api?type=h2h&match_id=${match_id}`).then(r=>r.json())
     ]);
-    let html = `<button onclick="loadMatches()">Back to Games</button><h3>DETAILS</h3>`;
-    if(d1.success){
-      html += `<p style="font-size:18px"><b>${d1.data.header.home.name} ${d1.data.header.home.score ?? ''} - ${d1.data.header.away.score ?? ''} ${d1.data.header.away.name}</b></p>`;
-      html += `<p>Venue: ${d1.data.venue?.name || '-'} | Referee: ${d1.data.referee || '-'}</p>`;
+    let html = `<button onclick="loadMatches()">⬅ Back to Games</button><h3>DETAILS</h3>`;
+    if(d1 && d1.success && d1.data){
+      let header = d1.data.header || {};
+      let home = header.home || {};
+      let away = header.away || {};
+      let homeName = home.name || "Home";
+      let awayName = away.name || "Away";
+      let homeScore = (home.score !== undefined && home.score !== null) ? home.score : "";
+      let awayScore = (away.score !== undefined && away.score !== null) ? away.score : "";
+      html += `<p style="font-size:18px"><b>${homeName} ${homeScore} - ${awayScore} ${awayName}</b></p>`;
+      html += `<p>Venue: ${(d1.data.venue && d1.data.venue.name) || '-'} | Referee: ${d1.data.referee || '-'}</p>`;
       html += `<h4>Events</h4>`;
       if(!d1.data.events || d1.data.events.length===0) html += `<p>No events yet</p>`;
-      else d1.data.events.forEach(e=>{ html += `<p><span style="color:#00c853">${e.time}'</span> - ${e.type} - ${e.side} - ${e.detail.player?.name || ''}</p>`; });
+      else d1.data.events.forEach(e=>{ html += `<p><span style="color:#00c853">${e.time || ''}'</span> - ${e.type || ''} - ${e.side || ''} - ${(e.detail && e.detail.player && e.detail.player.name) || ''}</p>`; });
       html += `<h4>Stats</h4>`;
-      if(d1.data.stats) d1.data.stats.forEach(s=>{ html += `<p>${s.label}: ${s.home} - ${s.away}</p>`; });
-    } else { html += `<p>Details: ${d1.message || "Not available"}</p>`; }
-    if(d2.success){
-      html += `<h3>LINEUPS</h3><p>Home Formation: ${d2.data.formation.home} | Away: ${d2.data.formation.away}</p>`;
-      html += `<p><b>Home:</b> ${d2.data.home.starting.map(p=>p.name).join(', ')}</p>`;
-      html += `<p><b>Away:</b> ${d2.data.away.starting.map(p=>p.name).join(', ')}</p>`;
+      if(d1.data.stats && d1.data.stats.length>0) d1.data.stats.forEach(s=>{ html += `<p>${s.label}: ${s.home} - ${s.away}</p>`; });
+      else html += `<p>No stats yet</p>`;
+    } else {
+      html += `<p>Details not available for this match yet. ${(d1 && d1.message) || ""}</p>`;
     }
-    if(d3.success){
+    if(d2 && d2.success && d2.data){
+      let form = d2.data.formation || {};
+      let homeLine = d2.data.home || {};
+      let awayLine = d2.data.away || {};
+      html += `<h3>LINEUPS</h3><p>Home Formation: ${form.home || '-'} | Away: ${form.away || '-'}</p>`;
+      if(homeLine.starting) html += `<p><b>Home:</b> ${homeLine.starting.map(p=>p.name).join(', ')}</p>`;
+      if(awayLine.starting) html += `<p><b>Away:</b> ${awayLine.starting.map(p=>p.name).join(', ')}</p>`;
+      if(!homeLine.starting && !awayLine.starting) html += `<p>Lineups not released yet</p>`;
+    } else {
+      html += `<p>Lineups not available yet</p>`;
+    }
+    if(d3 && d3.success && d3.data && d3.data.h2h_summary){
       html += `<h3>H2H</h3><p>Home Wins: ${d3.data.h2h_summary.home_wins} | Draws: ${d3.data.h2h_summary.draws} | Away Wins: ${d3.data.h2h_summary.away_wins}</p>`;
-      d3.data.h2h.forEach(h=>{ html += `<p>${h.date} - ${h.home.name} ${h.score} ${h.away.name}</p>`; });
+      if(d3.data.h2h) d3.data.h2h.forEach(h=>{ html += `<p>${h.date} - ${h.home.name} ${h.score} ${h.away.name}</p>`; });
     }
     document.getElementById('details').innerHTML = html;
-  }catch(e){ document.getElementById('details').innerHTML = "Error: " + e.message; }
+  }catch(e){ document.getElementById('details').innerHTML = "Error: " + e.message + `<br><br><button onclick="loadMatches()">⬅ Back</button>`; }
 }
-// Set date to today automatically
 document.getElementById('date').value = new Date().toISOString().slice(0,10);
 loadMatches();
 </script>
