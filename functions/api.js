@@ -1,35 +1,23 @@
-// api.js - Backend to hide your API KEY
-// Put your Live Football API key here, NOT in index.html
-const API_KEY = "YOUR_KEY";
-const BASE = "https://live-football-api.com/api/v1";
+export async function onRequest(context) {
+  const API_KEY = context.env.API_KEY;
+  const BASE = "https://live-football-api.com/api/v1";
+  const url = new URL(context.request.url);
+  const type = url.searchParams.get("type");
+  const date = url.searchParams.get("date") || "2026-12-01";
+  const match_id = url.searchParams.get("match_id");
+  const league_id = url.searchParams.get("league_id");
 
-export default async function handler(req, res) {
-  // Allow your website to call this file
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET");
+  let apiUrl = "";
+  if (type === "matches") apiUrl = `${BASE}/matches?api_key=${API_KEY}&date=${date}&lang=en`;
+  else if (type === "standings") apiUrl = `${BASE}/league_standings?api_key=${API_KEY}&league_id=${league_id}&lang=en`;
+  else if (type === "details") apiUrl = `${BASE}/live_match_details?api_key=${API_KEY}&match_id=${match_id}&lang=en`;
+  else if (type === "lineups") apiUrl = `${BASE}/lineups?api_key=${API_KEY}&match_id=${match_id}&lang=en`;
+  else if (type === "h2h") apiUrl = `${BASE}/h2h?api_key=${API_KEY}&match_id=${match_id}&lang=en`;
+  else return new Response(JSON.stringify({ success: false, message: "Invalid type" }), { status: 400 });
 
-  const { type, date, match_id, league_id } = req.query;
-
-  let url = "";
-  if (type === "matches") {
-    url = `${BASE}/matches?api_key=${API_KEY}&date=${date || "2026-12-01"}&lang=en`;
-  } else if (type === "standings") {
-    url = `${BASE}/league_standings?api_key=${API_KEY}&league_id=${league_id}&lang=en`;
-  } else if (type === "details") {
-    url = `${BASE}/live_match_details?api_key=${API_KEY}&match_id=${match_id}&lang=en`;
-  } else if (type === "lineups") {
-    url = `${BASE}/lineups?api_key=${API_KEY}&match_id=${match_id}&lang=en`;
-  } else if (type === "h2h") {
-    url = `${BASE}/h2h?api_key=${API_KEY}&match_id=${match_id}&lang=en`;
-  } else {
-    return res.status(400).json({ success: false, message: "Invalid type" });
-  }
-
-  try {
-    const r = await fetch(url);
-    const data = await r.json();
-    return res.status(200).json(data);
-  } catch (e) {
-    return res.status(500).json({ success: false, message: "Server error: " + e.message });
-  }
+  const r = await fetch(apiUrl);
+  const data = await r.json();
+  return new Response(JSON.stringify(data), {
+    headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" }
+  });
 }
