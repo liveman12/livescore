@@ -28,7 +28,8 @@ td,th{padding:8px;border-bottom:1px solid #333;text-align:left}
 .detail-tabs span{cursor:pointer;color:#aaa;font-weight:bold;padding:5px 2px}
 .detail-tabs span.active{color:#fff;border-bottom:3px solid #00c853}
 .scoreboard{background:#1e1e1e;border-radius:10px;padding:15px;text-align:center;margin:10px 0}
-.scoreboard .big{font-size:24px;font-weight:bold}
+.scoreboard .big{font-size:28px;font-weight:bold}
+.team-name{font-size:24px;font-weight:bold;line-height:1.2;padding:4px 0}
 .score-line{margin-top:4px;font-size:14px}
 .score-line b{color:#fff}
 .score-line span{color:#aaa}
@@ -49,7 +50,8 @@ td,th{padding:8px;border-bottom:1px solid #333;text-align:left}
 tr.highlight{background:#004d2a !important}
 .cache-note{font-size:12px;color:#aaa}
 .live-badge{color:#ff3b30;font-weight:bold;animation:blink 1s infinite}
-.halves-line{color:#aaa;font-size:13px}
+.halves-line{color:#aaa;font-size:14px;font-weight:normal}
+.venue-line{font-size:12px;color:#aaa}
 </style>
 </head>
 <body>
@@ -353,7 +355,7 @@ function renderDetails(){
     topLine = "Full Time";
     halvesLine = `(${htH}-${htA}, ${shH}-${shA})`;
   }
-  html+=`<div class="scoreboard"><div style="font-size:12px;color:#aaa">${(d1&&d1.data&&d1.data.venue&&d1.data.venue.name)||""} ${d1&&d1.data&&d1.data.referee? "• Ref: "+d1.data.referee:""}</div><div style="font-size:13px;color:#aaa">${homeName} - ${awayName}</div><div class="big">${homeScore} - ${awayScore} <span class="halves-line">${halvesLine}</span></div><div class="${st.isLive?'live-badge':''}" style="margin-top:6px;font-weight:bold">${topLine}</div><div style="margin-top:10px"><div class="score-line"><span>1st Half: </span><b>${htH} - ${htA}</b></div><div class="score-line"><span>2nd Half: </span><b>${shH} - ${shA}</b></div></div></div>`;
+  html+=`<div class="scoreboard"><div class="venue-line">${(d1&&d1.data&&d1.data.venue&&d1.data.venue.name)||""} ${d1&&d1.data&&d1.data.referee? "• Ref: "+d1.data.referee:""}</div><div class="team-name">${homeName}</div><div class="big">${homeScore} - ${awayScore} <span class="halves-line">${halvesLine}</span></div><div class="team-name">${awayName}</div><div class="${st.isLive?'live-badge':''}" style="margin-top:6px;font-weight:bold;font-size:18px">${topLine}</div><div style="margin-top:10px"><div class="score-line"><span>1st Half: </span><b>${htH} - ${htA}</b></div><div class="score-line"><span>2nd Half: </span><b>${shH} - ${shA}</b></div></div></div>`;
   html+=`<div class="detail-tabs">
     <span class="${tab==='summary'?'active':''}" onclick="showDetailTab('summary')">Summary</span>
     <span class="${tab==='lineups'?'active':''}" onclick="showDetailTab('lineups')">Lineups</span>
