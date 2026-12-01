@@ -55,7 +55,7 @@ tr.highlight{background:#004d2a !important}
   <button class="small" id="btnYesterday" onclick="setDate(-1)">◀ Yesterday</button>
   <button class="small active" id="btnToday" onclick="setDate(0)">Today</button>
   <button class="small" id="btnTomorrow" onclick="setDate(1)">Tomorrow ▶</button>
-  <button class="refresh" onclick="loadMatches()">🔄 Refresh</button>
+  <button class="refresh" onclick="refreshCurrent()">🔄 Refresh</button>
 </div>
 <div class="date-row">
   <button class="small active" id="fAll" onclick="setFilter('all')">All Games</button>
@@ -72,7 +72,36 @@ tr.highlight{background:#004d2a !important}
 let currentDetails = {d1:null,d2:null,d3:null,standings:null,tab:'summary',league_id:null,match_id:null,homeName:"",awayName:""};
 let currentFilter='all';
 let lastMatchesData=null;
+let lastTableLeague=null, lastTableLabel=null;
 function showTab(id){ document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+// ===== PERSIST: remember where you dey, so browser refresh no go back to main =====
+function saveState(){
+  try{
+    if(document.getElementById('detailsTab').classList.contains('active') && currentDetails.match_id){
+      localStorage.setItem('lf_state', JSON.stringify({type:'details', match_id:currentDetails.match_id, league_id:currentDetails.league_id, tab:currentDetails.tab}));
+    } else if(document.getElementById('tableTab').classList.contains('active') && lastTableLeague){
+      localStorage.setItem('lf_state', JSON.stringify({type:'table', league:lastTableLeague, label:lastTableLabel}));
+    } else {
+      localStorage.setItem('lf_state', JSON.stringify({type:'matches', date:document.getElementById('date').value, filter:currentFilter}));
+    }
+  }catch(e){}
+}
+function goBack(){
+  try{ localStorage.setItem('lf_state', JSON.stringify({type:'matches', date:document.getElementById('date').value, filter:currentFilter})); }catch(e){}
+  loadMatches();
+}
+function refreshCurrent(){
+  if(document.getElementById('detailsTab').classList.contains('active') && currentDetails.match_id){
+    let keepTab=currentDetails.tab;
+    loadDetails(currentDetails.match_id, currentDetails.league_id).then(()=>{ if(keepTab!=='summary') showDetailTab(keepTab); });
+    return;
+  }
+  if(document.getElementById('tableTab').classList.contains('active') && lastTableLeague){
+    loadTable(lastTableLeague, lastTableLabel);
+    return;
+  }
+  loadMatches();
+}
 function setDate(offset){
   let d = new Date(); d.setDate(d.getDate()+offset);
   document.getElementById('date').value = d.toISOString().slice(0,10);
@@ -97,6 +126,7 @@ function setFilter(f){
   document.getElementById('fLive').classList.toggle('active',f==='live');
   document.getElementById('fFinished').classList.toggle('active',f==='finished');
   document.getElementById('fUpcoming').classList.toggle('active',f==='upcoming');
+  saveState();
   if(lastMatchesData) renderMatches(lastMatchesData);
 }
 function isFinishedMatch(m){ let s=(m.status&&m.status.status||"").toLowerCase(); return s==="finished"||s==="full_time"||s==="full time"||s==="ft"; }
@@ -117,21 +147,23 @@ function renderMatches(j){
   for(let k in groups){ let first=groups[k][0]; let country=(first.league&&(first.league.country||first.league.country_name))||"World"; let leagueName=(first.league&&first.league.name)||"League"; let leagueId=(first.league&&(first.league.id||first.league.league_id))||""; html+=`<div class="group-head" onclick="loadTable('${leagueId}','${leagueName} - ${country}')"><span>🌍 ${country}</span><span>🏆 ${leagueName} → Table</span></div>`; groups[k].forEach(m=>{ let isLive=m.status&&m.status.is_live; let timeText=isLive?(m.status.display||(m.status.minute?m.status.minute+"'" : "LIVE")):(m.kickoff||""); if(m.status&&m.status.status==="finished") timeText="FT"; if(m.status&&m.status.status==="postponed") timeText="PP"; let scoreText=(m.home.score===null||m.home.score===undefined||m.home.score==="")?"-":`${m.home.score} - ${m.away.score}`; let lid=(m.league&&(m.league.id||m.league.league_id))||""; html+=`<div class="card" onclick="loadDetails('${m.id}','${lid}')"><div class="time ${isLive?'live':''}">${timeText}</div><div class="teams"><div class="team-row"><span>${m.home.name}</span></div><div class="team-row"><span>${m.away.name}</span></div></div><div class="score">${scoreText}</div></div>`; }); }
   if(shown.length===0) html+="<p>No "+currentFilter+" matches for this day.</p>";
   document.getElementById('matches').innerHTML=html;
+  saveState();
 }
 async function loadMatches(){
   showTab('matchesTab'); document.getElementById('matches').innerHTML = "Loading..."; let date = document.getElementById('date').value;
   try{ let res = await fetch(`/api?type=matches&date=${date}`); let j = await res.json(); if(!j.success){ document.getElementById('matches').innerHTML = "Error: " + j.message; return; } renderMatches(j); }catch(e){ document.getElementById('matches').innerHTML="Error: "+e.message; }
 }
 async function loadTable(league, customLabel){
+  lastTableLeague=league; lastTableLabel=customLabel;
   showTab('tableTab'); document.getElementById('table').innerHTML="Loading..."; if(!league){ document.getElementById('table').innerHTML="Select a league first"; return; } let label = customLabel || league;
-  try{ let res=await fetch(`/api?type=standings&league_id=${league}`); let j=await res.json(); if(!j.success){ document.getElementById('table').innerHTML=`<button onclick="loadMatches()">⬅ Back</button><h3>${label}</h3><p>API Error: ${j.message||""}</p><p>This league may have no standings (cup).</p>`; return; } let td=null; if(j.data&&j.data.standings&&j.data.standings.length>0&&j.data.standings[0].table) td=j.data.standings[0].table; else if(j.data&&j.data.table) td=j.data.table; else if(j.data&&Array.isArray(j.data)) td=j.data; else { document.getElementById('table').innerHTML=`<button onclick="loadMatches()">⬅ Back</button><h3>${label}</h3><p>No standings yet.</p>`; return; } let html=`<button onclick="loadMatches()">⬅ Back</button><h3>🏆 ${label}</h3><table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>Pts</th></tr>`; td.forEach(r=>{ html+=`<tr><td>${r.rank??r.position}</td><td>${r.team?.name||r.team||"-"}</td><td>${r.played??"-"}</td><td>${r.won??"-"}</td><td>${r.drawn??"-"}</td><td>${r.lost??"-"}</td><td><b>${r.points??r.pts}</b></td></tr>`; }); html+=`</table>`; document.getElementById('table').innerHTML=html; }catch(e){ document.getElementById('table').innerHTML="Error: "+e.message; }
+  try{ let res=await fetch(`/api?type=standings&league_id=${league}`); let j=await res.json(); if(!j.success){ document.getElementById('table').innerHTML=`<button onclick="goBack()">⬅ Back</button><h3>${label}</h3><p>API Error: ${j.message||""}</p><p>This league may have no standings (cup).</p>`; return; } let td=null; if(j.data&&j.data.standings&&j.data.standings.length>0&&j.data.standings[0].table) td=j.data.standings[0].table; else if(j.data&&j.data.table) td=j.data.table; else if(j.data&&Array.isArray(j.data)) td=j.data; else { document.getElementById('table').innerHTML=`<button onclick="goBack()">⬅ Back</button><h3>${label}</h3><p>No standings yet.</p>`; return; } let html=`<button onclick="goBack()">⬅ Back</button><h3>🏆 ${label}</h3><table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>Pts</th></tr>`; td.forEach(r=>{ html+=`<tr><td>${r.rank??r.position}</td><td>${r.team?.name||r.team||"-"}</td><td>${r.played??"-"}</td><td>${r.won??"-"}</td><td>${r.drawn??"-"}</td><td>${r.lost??"-"}</td><td><b>${r.points??r.pts}</b></td></tr>`; }); html+=`</table>`; document.getElementById('table').innerHTML=html; saveState(); }catch(e){ document.getElementById('table').innerHTML="Error: "+e.message; }
 }
 function iconFor(type){ type=(type||"").toLowerCase(); if(type.includes("goal")) return "⚽"; if(type.includes("yellow")) return "🟨"; if(type.includes("red")) return "🟥"; if(type.includes("substitution")||type.includes("sub")) return "🔄"; if(type.includes("penalty")) return "🎯"; if(type.includes("own")) return "⚽"; if(type.includes("var")) return "📺"; return "•"; }
 function parseNum(v){ if(v===null||v===undefined) return 0; let s=String(v).replace("%","").replace(/\(.*\)/,"").trim(); let n=parseFloat(s); return isNaN(n)?0:n; }
-async function showDetailTab(tab){ currentDetails.tab=tab; if(tab==='standings' && !currentDetails.standings && currentDetails.league_id){ document.getElementById('details').innerHTML="Loading standings..."; try{ let r=await fetch(`/api?type=standings&league_id=${currentDetails.league_id}`); currentDetails.standings=await r.json(); }catch(e){ currentDetails.standings={success:false,message:e.message}; } } renderDetails(); }
+async function showDetailTab(tab){ currentDetails.tab=tab; saveState(); if(tab==='standings' && !currentDetails.standings && currentDetails.league_id){ document.getElementById('details').innerHTML="Loading standings..."; try{ let r=await fetch(`/api?type=standings&league_id=${currentDetails.league_id}`); currentDetails.standings=await r.json(); }catch(e){ currentDetails.standings={success:false,message:e.message}; } } renderDetails(); }
 function renderDetails(){
   let d1=currentDetails.d1, d2=currentDetails.d2, d3=currentDetails.d3; let tab=currentDetails.tab; let header=(d1&&d1.data&&d1.data.header)||{}; let home=header.home||{}, away=header.away||{}; let homeName=currentDetails.homeName||home.name||"Home", awayName=currentDetails.awayName||away.name||"Away"; let homeScore=(home.score!==undefined&&home.score!==null)?home.score:""; let awayScore=(away.score!==undefined&&away.score!==null)?away.score:"";
-  let html=`<button onclick="loadMatches()">⬅ Back</button>`;
+  let html=`<button onclick="goBack()">⬅ Back</button>`;
   let evs=(d1&&d1.data&&d1.data.events)||[];
   let isGoalType=(t)=>{ t=(t||"").toLowerCase(); return t.includes("goal") && !t.includes("missed"); };
   let htH=0, htA=0;
@@ -169,10 +201,24 @@ function renderDetails(){
 }
 async function loadDetails(match_id, league_id){
   showTab('detailsTab'); document.getElementById('details').innerHTML="Loading..."; currentDetails={d1:null,d2:null,d3:null,standings:null,tab:'summary',league_id:league_id||null,match_id:match_id,homeName:"",awayName:""};
-  try{ let [d1,d2,d3]=await Promise.all([ fetch(`/api?type=details&match_id=${match_id}`).then(r=>r.json()), fetch(`/api?type=lineups&match_id=${match_id}`).then(r=>r.json()), fetch(`/api?type=h2h&match_id=${match_id}`).then(r=>r.json()) ]); let h=(d1&&d1.data&&d1.data.header)||{}; currentDetails={d1,d2,d3,standings:null,tab:'summary',league_id:league_id||null,match_id:match_id,homeName:(h.home&&h.home.name)||"",awayName:(h.away&&h.away.name)||""}; if(!currentDetails.league_id && d1&&d1.data&&d1.data.league) currentDetails.league_id=d1.data.league.id||d1.data.league.league_id||null; renderDetails(); }catch(e){ document.getElementById('details').innerHTML="Error: "+e.message+`<br><button onclick="loadMatches()">⬅ Back</button>`; }
+  try{ let [d1,d2,d3]=await Promise.all([ fetch(`/api?type=details&match_id=${match_id}`).then(r=>r.json()), fetch(`/api?type=lineups&match_id=${match_id}`).then(r=>r.json()), fetch(`/api?type=h2h&match_id=${match_id}`).then(r=>r.json()) ]); let h=(d1&&d1.data&&d1.data.header)||{}; currentDetails={d1,d2,d3,standings:null,tab:'summary',league_id:league_id||null,match_id:match_id,homeName:(h.home&&h.home.name)||"",awayName:(h.away&&h.away.name)||""}; if(!currentDetails.league_id && d1&&d1.data&&d1.data.league) currentDetails.league_id=d1.data.league.id||d1.data.league.league_id||null; renderDetails(); saveState(); }catch(e){ document.getElementById('details').innerHTML="Error: "+e.message+`<br><button onclick="goBack()">⬅ Back</button>`; }
 }
-document.getElementById('date').value=new Date().toISOString().slice(0,10);
-loadMatches();
+// ===== STARTUP: restore where you stop =====
+(function(){
+  let saved=null; try{ saved=JSON.parse(localStorage.getItem('lf_state')||'null'); }catch(e){}
+  document.getElementById('date').value=new Date().toISOString().slice(0,10);
+  if(saved && saved.type==='details' && saved.match_id){
+    loadDetails(saved.match_id, saved.league_id).then(()=>{ if(saved.tab && saved.tab!=='summary') showDetailTab(saved.tab); });
+  } else if(saved && saved.type==='table' && saved.league){
+    loadTable(saved.league, saved.label);
+  } else {
+    if(saved && saved.type==='matches'){
+      if(saved.date) document.getElementById('date').value=saved.date;
+      if(saved.filter) setFilter(saved.filter);
+    }
+    loadMatches();
+  }
+})();
 </script>
 </body>
 </html>
