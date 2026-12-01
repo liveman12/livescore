@@ -56,6 +56,12 @@ tr.highlight{background:#004d2a !important}
   <button class="small" id="btnTomorrow" onclick="setDate(1)">Tomorrow ▶</button>
   <button class="refresh" onclick="loadMatches()">🔄 Refresh</button>
 </div>
+<div class="date-row">
+  <button class="small active" id="fAll" onclick="setFilter('all')">All Games</button>
+  <button class="small" id="fLive" onclick="setFilter('live')">🔴 Live</button>
+  <button class="small" id="fFinished" onclick="setFilter('finished')">Finished</button>
+  <button class="small" id="fUpcoming" onclick="setFilter('upcoming')">Upcoming</button>
+</div>
 <input type="date" id="date" value="2026-12-01">
 <button onclick="loadMatches()">Show All Games</button>
 <div id="matchesTab" class="tab active"><div id="matches"></div></div>
@@ -63,11 +69,41 @@ tr.highlight{background:#004d2a !important}
 <div id="detailsTab" class="tab"><div id="details"></div></div>
 <script>
 let currentDetails = {d1:null,d2:null,d3:null,standings:null,tab:'summary',league_id:null,match_id:null,homeName:"",awayName:""};
+let currentFilter='all';
+let lastMatchesData=null;
 function showTab(id){ document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); document.getElementById(id).classList.add('active'); }
 function setDate(offset){ let d = new Date(); d.setDate(d.getDate()+offset); document.getElementById('date').value = d.toISOString().slice(0,10); document.querySelectorAll('.date-row .small').forEach(b=>b.classList.remove('active')); if(offset===-1) document.getElementById('btnYesterday').classList.add('active'); if(offset===0) document.getElementById('btnToday').classList.add('active'); if(offset===1) document.getElementById('btnTomorrow').classList.add('active'); loadMatches(); }
+// ===== FILTER: All / Live / Finished / Upcoming =====
+function setFilter(f){
+  currentFilter=f;
+  document.getElementById('fAll').classList.toggle('active',f==='all');
+  document.getElementById('fLive').classList.toggle('active',f==='live');
+  document.getElementById('fFinished').classList.toggle('active',f==='finished');
+  document.getElementById('fUpcoming').classList.toggle('active',f==='upcoming');
+  if(lastMatchesData) renderMatches(lastMatchesData);
+}
+function isFinishedMatch(m){ let s=(m.status&&m.status.status||"").toLowerCase(); return s==="finished"||s==="full_time"||s==="full time"||s==="ft"; }
+function isLiveMatch(m){ return !!(m.status&&m.status.is_live); }
+function filterList(list){
+  if(currentFilter==='live') return list.filter(isLiveMatch);
+  if(currentFilter==='finished') return list.filter(isFinishedMatch);
+  if(currentFilter==='upcoming') return list.filter(m=>!isLiveMatch(m)&&!isFinishedMatch(m));
+  return list;
+}
+function renderMatches(j){
+  lastMatchesData=j;
+  showTab('matchesTab');
+  let all=j.data.matches.filter(m=>m.home&&m.away);
+  let shown=filterList(all);
+  let groups={}; shown.forEach(m=>{ let country=(m.league&&(m.league.country||m.league.country_name))||"World"; let leagueName=(m.league&&m.league.name)||"League"; let key=country+" • "+leagueName; if(!groups[key]) groups[key]=[]; groups[key].push(m); });
+  let html=`<p>Credits: ${j.credits_remaining} | ${j.data.date} | ${shown.length} of ${all.length} games • ${currentFilter==='all'?'All':currentFilter}</p>`;
+  for(let k in groups){ let first=groups[k][0]; let country=(first.league&&(first.league.country||first.league.country_name))||"World"; let leagueName=(first.league&&first.league.name)||"League"; let leagueId=(first.league&&(first.league.id||first.league.league_id))||""; html+=`<div class="group-head" onclick="loadTable('${leagueId}','${leagueName} - ${country}')"><span>🌍 ${country}</span><span>🏆 ${leagueName} → Table</span></div>`; groups[k].forEach(m=>{ let isLive=m.status&&m.status.is_live; let timeText=isLive?(m.status.display||(m.status.minute?m.status.minute+"'" : "LIVE")):(m.kickoff||""); if(m.status&&m.status.status==="finished") timeText="FT"; if(m.status&&m.status.status==="postponed") timeText="PP"; let scoreText=(m.home.score===null||m.home.score===undefined||m.home.score==="")?"vs":`${m.home.score} - ${m.away.score}`; let lid=(m.league&&(m.league.id||m.league.league_id))||""; html+=`<div class="card" onclick="loadDetails('${m.id}','${lid}')"><div class="time ${isLive?'live':''}">${timeText}</div><div class="teams"><div class="team-row"><span>${m.home.name}</span></div><div class="team-row"><span>${m.away.name}</span></div></div><div class="score">${scoreText}</div></div>`; }); }
+  if(shown.length===0) html+="<p>No "+currentFilter+" matches for this day.</p>";
+  document.getElementById('matches').innerHTML=html;
+}
 async function loadMatches(){
   showTab('matchesTab'); document.getElementById('matches').innerHTML = "Loading..."; let date = document.getElementById('date').value;
-  try{ let res = await fetch(`/api?type=matches&date=${date}`); let j = await res.json(); if(!j.success){ document.getElementById('matches').innerHTML = "Error: " + j.message; return; } let groups = {}; j.data.matches.forEach(m=>{ if(!m.home || !m.away) return; let country = (m.league && (m.league.country || m.league.country_name)) || "World"; let leagueName = (m.league && m.league.name) || "League"; let key = country + " • " + leagueName; if(!groups[key]) groups[key] = []; groups[key].push(m); }); let html = `<p>Credits: ${j.credits_remaining} | ${j.data.date} | ${j.data.matches.length} games</p>`; for(let k in groups){ let first = groups[k][0]; let country = (first.league && (first.league.country || first.league.country_name)) || "World"; let leagueName = (first.league && first.league.name) || "League"; let leagueId = (first.league && (first.league.id || first.league.league_id)) || ""; html += `<div class="group-head" onclick="loadTable('${leagueId}','${leagueName} - ${country}')"><span>🌍 ${country}</span><span>🏆 ${leagueName} → Table</span></div>`; groups[k].forEach(m=>{ let isLive = m.status && m.status.is_live; let timeText = isLive ? (m.status.display || (m.status.minute ? m.status.minute+"'" : "LIVE")) : (m.kickoff || ""); if(m.status && m.status.status==="finished") timeText="FT"; if(m.status && m.status.status==="postponed") timeText="PP"; let scoreText = (m.home.score===null||m.home.score===undefined||m.home.score==="") ? "vs" : `${m.home.score} - ${m.away.score}`; let lid = (m.league && (m.league.id || m.league.league_id)) || ""; html += `<div class="card" onclick="loadDetails('${m.id}','${lid}')"><div class="time ${isLive?'live':''}">${timeText}</div><div class="teams"><div class="team-row"><span>${m.home.name}</span></div><div class="team-row"><span>${m.away.name}</span></div></div><div class="score">${scoreText}</div></div>`; }); } if(j.data.matches.length===0) html+="<p>No matches.</p>"; document.getElementById('matches').innerHTML = html; }catch(e){ document.getElementById('matches').innerHTML="Error: "+e.message; }
+  try{ let res = await fetch(`/api?type=matches&date=${date}`); let j = await res.json(); if(!j.success){ document.getElementById('matches').innerHTML = "Error: " + j.message; return; } renderMatches(j); }catch(e){ document.getElementById('matches').innerHTML="Error: "+e.message; }
 }
 async function loadTable(league, customLabel){
   showTab('tableTab'); document.getElementById('table').innerHTML="Loading..."; if(!league){ document.getElementById('table').innerHTML="Select a league first"; return; } let label = customLabel || league;
@@ -79,7 +115,6 @@ async function showDetailTab(tab){ currentDetails.tab=tab; if(tab==='standings' 
 function renderDetails(){
   let d1=currentDetails.d1, d2=currentDetails.d2, d3=currentDetails.d3; let tab=currentDetails.tab; let header=(d1&&d1.data&&d1.data.header)||{}; let home=header.home||{}, away=header.away||{}; let homeName=currentDetails.homeName||home.name||"Home", awayName=currentDetails.awayName||away.name||"Away"; let homeScore=(home.score!==undefined&&home.score!==null)?home.score:""; let awayScore=(away.score!==undefined&&away.score!==null)?away.score:"";
   let html=`<button onclick="loadMatches()">⬅ Back</button>`;
-  // ===== FT / 1ST HALF / 2ND HALF - SEPARATE LINES =====
   let evs=(d1&&d1.data&&d1.data.events)||[];
   let isGoalType=(t)=>{ t=(t||"").toLowerCase(); return t.includes("goal") && !t.includes("missed"); };
   let htH=0, htA=0;
