@@ -18,7 +18,6 @@ input,select{padding:10px;width:95%;margin:5px 0;border-radius:8px;border:0;back
 table{width:100%;border-collapse:collapse;background:#1e1e1e}
 td,th{padding:8px;border-bottom:1px solid #333;text-align:left}
 .tab{display:none}.tab.active{display:block}
-.league-head{background:#00c853;padding:8px;border-radius:8px;font-weight:bold;margin-top:15px}
 </style>
 </head>
 <body>
@@ -52,75 +51,99 @@ async function loadMatches(){
   showTab('matchesTab');
   document.getElementById('matches').innerHTML = "Loading...";
   let date = document.getElementById('date').value;
-  let res = await fetch(`/api?type=matches&date=${date}`);
-  let j = await res.json();
-  if(!j.success){ document.getElementById('matches').innerHTML = j.message; return; }
-  let html = `<p>Credits: ${j.credits_remaining} | ${j.data.date}</p>`;
-  j.data.matches.forEach(m=>{
-    let isLive = m.status.is_live;
-    let timeText = isLive ? (m.status.display || m.status.minute + "'") : m.kickoff;
-    if(m.status.status === "finished") timeText = "FT";
-    if(m.status.status === "postponed") timeText = "PP";
-    let scoreText = (m.home.score === null || m.home.score === undefined || m.home.score === "") ? "vs" : `${m.home.score} - ${m.away.score}`;
-    html += `<div class="card" onclick="loadDetails('${m.id}')">
-      <div class="time ${isLive ? 'live' : ''}">${timeText}</div>
-      <div class="teams">
-        <div style="font-size:11px;color:#aaa">${m.league.name} ${m.league.country ? '• '+m.league.country : ''}</div>
-        <div class="team-row"><span>${m.home.name}</span></div>
-        <div class="team-row"><span>${m.away.name}</span></div>
-      </div>
-      <div class="score">${scoreText}</div>
-    </div>`;
-  });
-  if(j.data.matches.length === 0) html += "<p>No matches for this date.</p>";
-  document.getElementById('matches').innerHTML = html;
+  try{
+    let res = await fetch(`/api?type=matches&date=${date}`);
+    let j = await res.json();
+    if(!j.success){ document.getElementById('matches').innerHTML = "Error: " + j.message; return; }
+    let html = `<p>Credits: ${j.credits_remaining} | ${j.data.date}</p>`;
+    j.data.matches.forEach(m=>{
+      let isLive = m.status.is_live;
+      let timeText = isLive ? (m.status.display || m.status.minute + "'") : m.kickoff;
+      if(m.status.status === "finished") timeText = "FT";
+      if(m.status.status === "postponed") timeText = "PP";
+      let scoreText = (m.home.score === null || m.home.score === undefined || m.home.score === "") ? "vs" : `${m.home.score} - ${m.away.score}`;
+      html += `<div class="card" onclick="loadDetails('${m.id}')">
+        <div class="time ${isLive ? 'live' : ''}">${timeText}</div>
+        <div class="teams">
+          <div style="font-size:11px;color:#aaa">${m.league.name} ${m.league.country ? '• '+m.league.country : ''}</div>
+          <div class="team-row"><span>${m.home.name}</span></div>
+          <div class="team-row"><span>${m.away.name}</span></div>
+        </div>
+        <div class="score">${scoreText}</div>
+      </div>`;
+    });
+    if(j.data.matches.length === 0) html += "<p>No matches for this date.</p>";
+    document.getElementById('matches').innerHTML = html;
+  }catch(e){ document.getElementById('matches').innerHTML = "Error: " + e.message; }
 }
 
 async function loadTable(){
   showTab('tableTab');
+  document.getElementById('table').innerHTML = "Loading...";
   let league = document.getElementById('league').value;
-  let res = await fetch(`/api?type=standings&league_id=${league}`);
-  let j = await res.json();
-  if(!j.success){ document.getElementById('table').innerHTML = j.message; return; }
-  let rows = j.data.standings[0].table;
-  let html = `<table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>Pts</th></tr>`;
-  rows.forEach(r=>{
-    html += `<tr><td>${r.rank}</td><td>${r.team.name}</td><td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td><td><b>${r.points}</b></td></tr>`;
-  });
-  html += `</table>`;
-  document.getElementById('table').innerHTML = html;
+  try{
+    let res = await fetch(`/api?type=standings&league_id=${league}`);
+    let j = await res.json();
+    console.log("TABLE DEBUG:", j);
+    if(!j.success){
+      document.getElementById('table').innerHTML = "API Error: " + (j.message || "Unknown");
+      return;
+    }
+    let tableData = null;
+    if(j.data && j.data.standings && j.data.standings.length > 0 && j.data.standings[0].table){
+      tableData = j.data.standings[0].table;
+    } else if(j.data && j.data.table){
+      tableData = j.data.table;
+    } else if(j.data && Array.isArray(j.data)){
+      tableData = j.data;
+    } else {
+      document.getElementById('table').innerHTML = "No standings yet for this league. Try another league.<br><br>Raw: " + JSON.stringify(j).substring(0,500);
+      return;
+    }
+    let html = `<h3>${league}</h3><table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>Pts</th></tr>`;
+    tableData.forEach(r=>{
+      let teamName = r.team?.name || r.team || "-";
+      html += `<tr><td>${r.rank ?? r.position}</td><td>${teamName}</td><td>${r.played ?? r.p ?? "-"}</td><td>${r.won ?? "-"}</td><td>${r.drawn ?? "-"}</td><td>${r.lost ?? "-"}</td><td>${r.goals_for ?? r.gf ?? "-"}</td><td>${r.goals_against ?? r.ga ?? "-"}</td><td><b>${r.points ?? r.pts}</b></td></tr>`;
+    });
+    html += `</table>`;
+    document.getElementById('table').innerHTML = html;
+  }catch(e){
+    document.getElementById('table').innerHTML = "Error: " + e.message;
+  }
 }
 
 async function loadDetails(match_id){
   showTab('detailsTab');
   document.getElementById('details').innerHTML = "Loading...";
-  let [d1, d2, d3] = await Promise.all([
-    fetch(`/api?type=details&match_id=${match_id}`).then(r=>r.json()),
-    fetch(`/api?type=lineups&match_id=${match_id}`).then(r=>r.json()),
-    fetch(`/api?type=h2h&match_id=${match_id}`).then(r=>r.json())
-  ]);
-  let html = `<button onclick="loadMatches()">Back to Games</button><h3>DETAILS</h3>`;
-  if(d1.success){
-    html += `<p style="font-size:18px"><b>${d1.data.header.home.name} ${d1.data.header.home.score ?? ''} - ${d1.data.header.away.score ?? ''} ${d1.data.header.away.name}</b></p>`;
-    html += `<p>Venue: ${d1.data.venue?.name || '-'} | Referee: ${d1.data.referee || '-'}</p>`;
-    html += `<h4>Events</h4>`;
-    if(d1.data.events.length===0) html += `<p>No events yet</p>`;
-    d1.data.events.forEach(e=>{
-      html += `<p><span style="color:#00c853">${e.time}'</span> - ${e.type} - ${e.side} - ${e.detail.player?.name || ''}</p>`;
-    });
-    html += `<h4>Stats</h4>`;
-    d1.data.stats.forEach(s=>{ html += `<p>${s.label}: ${s.home} - ${s.away}</p>`; });
-  }
-  if(d2.success){
-    html += `<h3>LINEUPS</h3><p>Home Formation: ${d2.data.formation.home} | Away: ${d2.data.formation.away}</p>`;
-    html += `<p><b>Home:</b> ${d2.data.home.starting.map(p=>p.name).join(', ')}</p>`;
-    html += `<p><b>Away:</b> ${d2.data.away.starting.map(p=>p.name).join(', ')}</p>`;
-  }
-  if(d3.success){
-    html += `<h3>H2H</h3><p>Home Wins: ${d3.data.h2h_summary.home_wins} | Draws: ${d3.data.h2h_summary.draws} | Away Wins: ${d3.data.h2h_summary.away_wins}</p>`;
-    d3.data.h2h.forEach(h=>{ html += `<p>${h.date} - ${h.home.name} ${h.score} ${h.away.name}</p>`; });
-  }
-  document.getElementById('details').innerHTML = html;
+  try{
+    let [d1, d2, d3] = await Promise.all([
+      fetch(`/api?type=details&match_id=${match_id}`).then(r=>r.json()),
+      fetch(`/api?type=lineups&match_id=${match_id}`).then(r=>r.json()),
+      fetch(`/api?type=h2h&match_id=${match_id}`).then(r=>r.json())
+    ]);
+    let html = `<button onclick="loadMatches()">Back to Games</button><h3>DETAILS</h3>`;
+    if(d1.success){
+      html += `<p style="font-size:18px"><b>${d1.data.header.home.name} ${d1.data.header.home.score ?? ''} - ${d1.data.header.away.score ?? ''} ${d1.data.header.away.name}</b></p>`;
+      html += `<p>Venue: ${d1.data.venue?.name || '-'} | Referee: ${d1.data.referee || '-'}</p>`;
+      html += `<h4>Events</h4>`;
+      if(!d1.data.events || d1.data.events.length===0) html += `<p>No events yet</p>`;
+      else d1.data.events.forEach(e=>{ html += `<p><span style="color:#00c853">${e.time}'</span> - ${e.type} - ${e.side} - ${e.detail.player?.name || ''}</p>`; });
+      html += `<h4>Stats</h4>`;
+      if(d1.data.stats) d1.data.stats.forEach(s=>{ html += `<p>${s.label}: ${s.home} - ${s.away}</p>`; });
+    } else {
+      html += `<p>Details: ${d1.message || "Not available"}</p>`;
+    }
+    if(d2.success){
+      html += `<h3>LINEUPS</h3><p>Home Formation: ${d2.data.formation.home} | Away: ${d2.data.formation.away}</p>`;
+      html += `<p><b>Home:</b> ${d2.data.home.starting.map(p=>p.name).join(', ')}</p>`;
+      html += `<p><b>Away:</b> ${d2.data.away.starting.map(p=>p.name).join(', ')}</p>`;
+    }
+    if(d3.success){
+      html += `<h3>H2H</h3><p>Home Wins: ${d3.data.h2h_summary.home_wins} | Draws: ${d3.data.h2h_summary.draws} | Away Wins: ${d3.data.h2h_summary.away_wins}</p>`;
+      d3.data.h2h.forEach(h=>{ html += `<p>${h.date} - ${h.home.name} ${h.score} ${h.away.name}</p>`; });
+    }
+    document.getElementById('details').innerHTML = html;
+  }catch(e){ document.getElementById('details').innerHTML = "Error: " + e.message; }
 }
 loadMatches();
 </script>
