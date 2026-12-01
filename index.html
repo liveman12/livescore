@@ -74,7 +74,19 @@ function parseNum(v){ if(v===null||v===undefined) return 0; let s=String(v).repl
 async function showDetailTab(tab){ currentDetails.tab=tab; if(tab==='standings' && !currentDetails.standings && currentDetails.league_id){ document.getElementById('details').innerHTML="Loading standings..."; try{ let r=await fetch(`/api?type=standings&league_id=${currentDetails.league_id}`); currentDetails.standings=await r.json(); }catch(e){ currentDetails.standings={success:false,message:e.message}; } } renderDetails(); }
 function renderDetails(){
   let d1=currentDetails.d1, d2=currentDetails.d2, d3=currentDetails.d3; let tab=currentDetails.tab; let header=(d1&&d1.data&&d1.data.header)||{}; let home=header.home||{}, away=header.away||{}; let homeName=currentDetails.homeName||home.name||"Home", awayName=currentDetails.awayName||away.name||"Away"; let homeScore=(home.score!==undefined&&home.score!==null)?home.score:""; let awayScore=(away.score!==undefined&&away.score!==null)?away.score:"";
-  let html=`<button onclick="loadMatches()">⬅ Back</button>`; html+=`<div class="scoreboard"><div style="font-size:12px;color:#aaa">${(d1&&d1.data&&d1.data.venue&&d1.data.venue.name)||""} ${d1&&d1.data&&d1.data.referee? "• Ref: "+d1.data.referee:""}</div><div class="big">${homeName}</div><div class="big">${homeScore} - ${awayScore}</div><div class="big">${awayName}</div></div>`;
+  let html=`<button onclick="loadMatches()">⬅ Back</button>`;
+  // ===== FT / HT SCORE - ADDED =====
+  let evs=(d1&&d1.data&&d1.data.events)||[];
+  let isGoalType=(t)=>{ t=(t||"").toLowerCase(); return t.includes("goal") && !t.includes("missed"); };
+  let htH=0, htA=0;
+  evs.forEach(e=>{ let mt=parseInt(e.time)||0; if(mt<=45 && isGoalType(e.type)){ let s=(e.side||"home").toLowerCase(); let isOwn=(e.type||"").toLowerCase().includes("own"); if(isOwn) s=(s==="home"?"away":"home"); if(s==="home") htH++; else htA++; }});
+  let ftH=(homeScore===""||homeScore===null)?0:Number(homeScore); let ftA=(awayScore===""||awayScore===null)?0:Number(awayScore);
+  let shH=Math.max(0,ftH-htH), shA=Math.max(0,ftA-htA);
+  let stRaw=""; if(header.status) stRaw=typeof header.status==="string"?header.status:(header.status.status||header.status.display||""); if(d1&&d1.data&&d1.data.status) stRaw=typeof d1.data.status==="string"?d1.data.status:(d1.data.status.status||"");
+  let stLow=String(stRaw).toLowerCase(); let statusText="Full Time"; if(stLow.includes("live")||stLow.includes("progress")||stLow.includes("1st")||stLow.includes("2nd")||stLow.includes("half")) statusText="LIVE"; else if(stLow.includes("postpon")) statusText="Postponed"; else if(stLow.includes("not")) statusText="Not Started";
+  let showBracket=(homeScore!==""&&awayScore!=="");
+  html+=`<div class="scoreboard"><div style="font-size:12px;color:#aaa">${(d1&&d1.data&&d1.data.venue&&d1.data.venue.name)||""} ${d1&&d1.data&&d1.data.referee? "• Ref: "+d1.data.referee:""}</div><div class="big">${homeName}</div><div class="big">${homeScore} - ${awayScore} ${showBracket?`<span style="font-size:14px;color:#aaa">(${htH}-${htA}, ${shH}-${shA})</span>`:""}</div><div class="big">${awayName}</div><div style="margin-top:8px;font-size:13px;font-weight:bold;color:#00c853">FT: ${ftH}-${ftA} &nbsp;|&nbsp; HT: ${htH}-${htA} &nbsp;|&nbsp; ${statusText}</div></div>`;
+  // ===== END FT / HT =====
   html+=`<div class="detail-tabs">
     <span class="${tab==='summary'?'active':''}" onclick="showDetailTab('summary')">Summary</span>
     <span class="${tab==='lineups'?'active':''}" onclick="showDetailTab('lineups')">Lineups</span>
