@@ -73,7 +73,7 @@ let currentDetails = {d1:null,d2:null,d3:null,standings:null,tab:'summary',leagu
 let currentFilter='all';
 let lastMatchesData=null;
 let lastTableLeague=null, lastTableLabel=null;
-let prevDate=null, prevFilter='all';
+let prevDate=null, prevFilter='all', prevScroll=0;
 let _fromPop=false, _fromRefresh=false;
 function showTab(id){ document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); document.getElementById(id).classList.add('active'); }
 function saveState(){
@@ -90,6 +90,7 @@ function saveState(){
 function goBackManual(){
   let backDate = prevDate || document.getElementById('date').value;
   let backFilter = prevFilter || 'all';
+  let backScroll = prevScroll || 0;
   document.getElementById('date').value = backDate;
   currentFilter = backFilter;
   document.getElementById('fAll').classList.toggle('active',backFilter==='all');
@@ -98,7 +99,8 @@ function goBackManual(){
   document.getElementById('fUpcoming').classList.toggle('active',backFilter==='upcoming');
   try{ localStorage.setItem('lf_state', JSON.stringify({type:'matches', date:backDate, filter:backFilter})); }catch(e){}
   if(lastMatchesData){ renderMatches(lastMatchesData); } else { loadMatches(); }
-  window.scrollTo(0,0);
+  setTimeout(()=>{ window.scrollTo(0, backScroll); }, 50);
+  setTimeout(()=>{ window.scrollTo(0, backScroll); }, 250);
 }
 function goBack(){
   if(window.history.state && (window.history.state.view==='details' || window.history.state.view==='table')){
@@ -184,7 +186,7 @@ async function loadMatches(){
   try{ let res = await fetch(`/api?type=matches&date=${date}`); let j = await res.json(); if(!j.success){ document.getElementById('matches').innerHTML = "Error: " + j.message; return; } renderMatches(j); }catch(e){ document.getElementById('matches').innerHTML="Error: "+e.message; }
 }
 async function loadTable(league, customLabel, _noPush){
-  if(!_fromPop && !_fromRefresh && !document.getElementById('tableTab').classList.contains('active')){ prevDate=document.getElementById('date').value; prevFilter=currentFilter; }
+  if(!_fromPop && !_fromRefresh && !document.getElementById('tableTab').classList.contains('active')){ prevDate=document.getElementById('date').value; prevFilter=currentFilter; prevScroll=window.scrollY||0; }
   lastTableLeague=league; lastTableLabel=customLabel;
   showTab('tableTab'); document.getElementById('table').innerHTML="Loading..."; if(!league){ document.getElementById('table').innerHTML="Select a league first"; return; } let label = customLabel || league;
   if(!_fromPop && !_fromRefresh && !_noPush){ try{ history.pushState({view:'table', league:league, label:customLabel}, '', '#table'); }catch(e){} }
@@ -232,7 +234,7 @@ function renderDetails(){
   document.getElementById('details').innerHTML=html;
 }
 async function loadDetails(match_id, league_id, _noPush){
-  if(!_fromPop && !_fromRefresh){ prevDate=document.getElementById('date').value; prevFilter=currentFilter; }
+  if(!_fromPop && !_fromRefresh){ prevDate=document.getElementById('date').value; prevFilter=currentFilter; prevScroll=window.scrollY||0; }
   showTab('detailsTab'); document.getElementById('details').innerHTML="Loading..."; currentDetails={d1:null,d2:null,d3:null,standings:null,tab:'summary',league_id:league_id||null,match_id:match_id,homeName:"",awayName:""};
   if(!_fromPop && !_fromRefresh && !_noPush){ try{ history.pushState({view:'details', match_id:match_id, league_id:league_id}, '', '#match'); }catch(e){} }
   try{ let [d1,d2,d3]=await Promise.all([ fetch(`/api?type=details&match_id=${match_id}`).then(r=>r.json()), fetch(`/api?type=lineups&match_id=${match_id}`).then(r=>r.json()), fetch(`/api?type=h2h&match_id=${match_id}`).then(r=>r.json()) ]); let h=(d1&&d1.data&&d1.data.header)||{}; currentDetails={d1,d2,d3,standings:null,tab:'summary',league_id:league_id||null,match_id:match_id,homeName:(h.home&&h.home.name)||"",awayName:(h.away&&h.away.name)||""}; if(!currentDetails.league_id && d1&&d1.data&&d1.data.league) currentDetails.league_id=d1.data.league.id||d1.data.league.league_id||null; renderDetails(); saveState(); }catch(e){ document.getElementById('details').innerHTML="Error: "+e.message+`<br><button onclick="goBack()">⬅ Back</button>`; }
