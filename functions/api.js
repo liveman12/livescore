@@ -16,17 +16,16 @@ export async function onRequest(context) {
 
   let apiUrl = "";
   if (type === "matches") apiUrl = `${BASE}/matches?api_key=${API_KEY}&date=${date}&lang=en`;
+  else if (type === "leagues") apiUrl = `${BASE}/leagues?api_key=${API_KEY}&lang=en`;
   else if (type === "standings") apiUrl = `${BASE}/league_standings?api_key=${API_KEY}&league_id=${league_id}&lang=en${season ? `&season=${season}` : ""}`;
   else if (type === "details") apiUrl = `${BASE}/live_match_details?api_key=${API_KEY}&match_id=${match_id}&lang=en`;
   else if (type === "lineups") apiUrl = `${BASE}/lineups?api_key=${API_KEY}&match_id=${match_id}&lang=en`;
   else if (type === "h2h") apiUrl = `${BASE}/h2h?api_key=${API_KEY}&match_id=${match_id}&lang=en`;
-  // NEW - for Flashscore style
   else if (type === "commentary") apiUrl = `${BASE}/commentary?api_key=${API_KEY}&match_id=${match_id}&lang=en`;
   else if (type === "officials") apiUrl = `${BASE}/officials?api_key=${API_KEY}&match_id=${match_id}&lang=en`;
   else if (type === "scorers") apiUrl = `${BASE}/top_scorers?api_key=${API_KEY}&league_id=${league_id}&lang=en${season ? `&season=${season}` : ""}`;
   else return new Response(JSON.stringify({ success: false, message: "Invalid type: " + type }), { status: 400, headers });
 
-  // Validate required params
   if ((type === "details" || type === "lineups" || type === "h2h" || type === "commentary" || type === "officials") && !match_id) {
     return new Response(JSON.stringify({ success: false, message: "match_id missing" }), { status: 400, headers });
   }
@@ -40,7 +39,6 @@ export async function onRequest(context) {
     let data;
     try { data = JSON.parse(text); } catch { data = { success: false, message: "Bad JSON from API", raw: text.substring(0, 300) }; }
 
-    // If commentary endpoint no exist for your plan, no crash - return empty
     if (type === "commentary" && !data.success) {
       return new Response(JSON.stringify({ success: true, data: { commentary: [] }, note: "Commentary not available for this match/plan, using events instead" }), { headers });
     }
