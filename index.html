@@ -73,8 +73,8 @@ let currentDetails = {d1:null,d2:null,d3:null,standings:null,tab:'summary',leagu
 let currentFilter='all';
 let lastMatchesData=null;
 let lastTableLeague=null, lastTableLabel=null;
+let prevDate=null, prevFilter='all';
 function showTab(id){ document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); document.getElementById(id).classList.add('active'); }
-// ===== PERSIST: remember where you dey, so browser refresh no go back to main =====
 function saveState(){
   try{
     if(document.getElementById('detailsTab').classList.contains('active') && currentDetails.match_id){
@@ -86,9 +86,23 @@ function saveState(){
     }
   }catch(e){}
 }
+// ===== FIXED goBack: return to exact list you come from, instantly =====
 function goBack(){
-  try{ localStorage.setItem('lf_state', JSON.stringify({type:'matches', date:document.getElementById('date').value, filter:currentFilter})); }catch(e){}
-  loadMatches();
+  let backDate = prevDate || document.getElementById('date').value;
+  let backFilter = prevFilter || 'all';
+  document.getElementById('date').value = backDate;
+  currentFilter = backFilter;
+  document.getElementById('fAll').classList.toggle('active',backFilter==='all');
+  document.getElementById('fLive').classList.toggle('active',backFilter==='live');
+  document.getElementById('fFinished').classList.toggle('active',backFilter==='finished');
+  document.getElementById('fUpcoming').classList.toggle('active',backFilter==='upcoming');
+  try{ localStorage.setItem('lf_state', JSON.stringify({type:'matches', date:backDate, filter:backFilter})); }catch(e){}
+  if(lastMatchesData){
+    renderMatches(lastMatchesData);
+  } else {
+    loadMatches();
+  }
+  window.scrollTo(0,0);
 }
 function refreshCurrent(){
   if(document.getElementById('detailsTab').classList.contains('active') && currentDetails.match_id){
@@ -154,6 +168,7 @@ async function loadMatches(){
   try{ let res = await fetch(`/api?type=matches&date=${date}`); let j = await res.json(); if(!j.success){ document.getElementById('matches').innerHTML = "Error: " + j.message; return; } renderMatches(j); }catch(e){ document.getElementById('matches').innerHTML="Error: "+e.message; }
 }
 async function loadTable(league, customLabel){
+  if(!document.getElementById('tableTab').classList.contains('active')){ prevDate=document.getElementById('date').value; prevFilter=currentFilter; }
   lastTableLeague=league; lastTableLabel=customLabel;
   showTab('tableTab'); document.getElementById('table').innerHTML="Loading..."; if(!league){ document.getElementById('table').innerHTML="Select a league first"; return; } let label = customLabel || league;
   try{ let res=await fetch(`/api?type=standings&league_id=${league}`); let j=await res.json(); if(!j.success){ document.getElementById('table').innerHTML=`<button onclick="goBack()">⬅ Back</button><h3>${label}</h3><p>API Error: ${j.message||""}</p><p>This league may have no standings (cup).</p>`; return; } let td=null; if(j.data&&j.data.standings&&j.data.standings.length>0&&j.data.standings[0].table) td=j.data.standings[0].table; else if(j.data&&j.data.table) td=j.data.table; else if(j.data&&Array.isArray(j.data)) td=j.data; else { document.getElementById('table').innerHTML=`<button onclick="goBack()">⬅ Back</button><h3>${label}</h3><p>No standings yet.</p>`; return; } let html=`<button onclick="goBack()">⬅ Back</button><h3>🏆 ${label}</h3><table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>Pts</th></tr>`; td.forEach(r=>{ html+=`<tr><td>${r.rank??r.position}</td><td>${r.team?.name||r.team||"-"}</td><td>${r.played??"-"}</td><td>${r.won??"-"}</td><td>${r.drawn??"-"}</td><td>${r.lost??"-"}</td><td><b>${r.points??r.pts}</b></td></tr>`; }); html+=`</table>`; document.getElementById('table').innerHTML=html; saveState(); }catch(e){ document.getElementById('table').innerHTML="Error: "+e.message; }
@@ -200,10 +215,10 @@ function renderDetails(){
   document.getElementById('details').innerHTML=html;
 }
 async function loadDetails(match_id, league_id){
+  prevDate=document.getElementById('date').value; prevFilter=currentFilter;
   showTab('detailsTab'); document.getElementById('details').innerHTML="Loading..."; currentDetails={d1:null,d2:null,d3:null,standings:null,tab:'summary',league_id:league_id||null,match_id:match_id,homeName:"",awayName:""};
   try{ let [d1,d2,d3]=await Promise.all([ fetch(`/api?type=details&match_id=${match_id}`).then(r=>r.json()), fetch(`/api?type=lineups&match_id=${match_id}`).then(r=>r.json()), fetch(`/api?type=h2h&match_id=${match_id}`).then(r=>r.json()) ]); let h=(d1&&d1.data&&d1.data.header)||{}; currentDetails={d1,d2,d3,standings:null,tab:'summary',league_id:league_id||null,match_id:match_id,homeName:(h.home&&h.home.name)||"",awayName:(h.away&&h.away.name)||""}; if(!currentDetails.league_id && d1&&d1.data&&d1.data.league) currentDetails.league_id=d1.data.league.id||d1.data.league.league_id||null; renderDetails(); saveState(); }catch(e){ document.getElementById('details').innerHTML="Error: "+e.message+`<br><button onclick="goBack()">⬅ Back</button>`; }
 }
-// ===== STARTUP: restore where you stop =====
 (function(){
   let saved=null; try{ saved=JSON.parse(localStorage.getItem('lf_state')||'null'); }catch(e){}
   document.getElementById('date').value=new Date().toISOString().slice(0,10);
