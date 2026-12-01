@@ -5,13 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Live Football</title>
 <style>
-body{font-family:Arial;background:#0f0f0f;color:#fff;padding:10px}
-button{padding:10px;margin:5px;border:0;border-radius:8px;background:#00c853;color:#fff;font-weight:bold}
-input,select{padding:10px;width:95%;margin:5px 0;border-radius:8px;border:0}
-.card{background:#1e1e1e;padding:12px;margin:8px 0;border-radius:10px;cursor:pointer}
+body{font-family:Arial;background:#0f0f0f;color:#fff;padding:10px;margin:0}
+button{padding:10px;margin:5px;border:0;border-radius:8px;background:#00c853;color:#fff;font-weight:bold;cursor:pointer}
+input,select{padding:10px;width:95%;margin:5px 0;border-radius:8px;border:0;background:#1e1e1e;color:#fff}
+.card{background:#1e1e1e;padding:12px;margin:8px 0;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:10px}
+.time{color:#00c853;font-weight:bold;font-size:14px;min-width:55px;text-align:center}
+.teams{flex:1}
+.team-row{display:flex;justify-content:space-between;padding:2px 0;font-size:15px}
+.score{font-weight:bold;font-size:16px;min-width:55px;text-align:right}
+.live{color:#ff3b30 !important;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:0.4}}
 table{width:100%;border-collapse:collapse;background:#1e1e1e}
 td,th{padding:8px;border-bottom:1px solid #333;text-align:left}
 .tab{display:none}.tab.active{display:block}
+.league-head{background:#00c853;padding:8px;border-radius:8px;font-weight:bold;margin-top:15px}
 </style>
 </head>
 <body>
@@ -43,18 +50,29 @@ function showTab(id){
 
 async function loadMatches(){
   showTab('matchesTab');
+  document.getElementById('matches').innerHTML = "Loading...";
   let date = document.getElementById('date').value;
   let res = await fetch(`/api?type=matches&date=${date}`);
   let j = await res.json();
   if(!j.success){ document.getElementById('matches').innerHTML = j.message; return; }
-  let html = `<p>Credits: ${j.credits_remaining}</p>`;
+  let html = `<p>Credits: ${j.credits_remaining} | ${j.data.date}</p>`;
   j.data.matches.forEach(m=>{
+    let isLive = m.status.is_live;
+    let timeText = isLive ? (m.status.display || m.status.minute + "'") : m.kickoff;
+    if(m.status.status === "finished") timeText = "FT";
+    if(m.status.status === "postponed") timeText = "PP";
+    let scoreText = (m.home.score === null || m.home.score === undefined || m.home.score === "") ? "vs" : `${m.home.score} - ${m.away.score}`;
     html += `<div class="card" onclick="loadDetails('${m.id}')">
-      <b>${m.league.name}</b> - ${m.week ? 'Week '+m.week : ''} - ${m.status.display} ${m.kickoff}<br>
-      ${m.home.name} <b>${m.home.score ?? '-'}</b> - <b>${m.away.score ?? '-'}</b> ${m.away.name}
-      <br><small>Click for Details + Lineup + H2H</small>
+      <div class="time ${isLive ? 'live' : ''}">${timeText}</div>
+      <div class="teams">
+        <div style="font-size:11px;color:#aaa">${m.league.name} ${m.league.country ? '• '+m.league.country : ''}</div>
+        <div class="team-row"><span>${m.home.name}</span></div>
+        <div class="team-row"><span>${m.away.name}</span></div>
+      </div>
+      <div class="score">${scoreText}</div>
     </div>`;
   });
+  if(j.data.matches.length === 0) html += "<p>No matches for this date.</p>";
   document.getElementById('matches').innerHTML = html;
 }
 
@@ -83,11 +101,12 @@ async function loadDetails(match_id){
   ]);
   let html = `<button onclick="loadMatches()">Back to Games</button><h3>DETAILS</h3>`;
   if(d1.success){
-    html += `<p><b>${d1.data.header.home.name} ${d1.data.header.home.score} - ${d1.data.header.away.score} ${d1.data.header.away.name}</b></p>`;
+    html += `<p style="font-size:18px"><b>${d1.data.header.home.name} ${d1.data.header.home.score ?? ''} - ${d1.data.header.away.score ?? ''} ${d1.data.header.away.name}</b></p>`;
     html += `<p>Venue: ${d1.data.venue?.name || '-'} | Referee: ${d1.data.referee || '-'}</p>`;
     html += `<h4>Events</h4>`;
+    if(d1.data.events.length===0) html += `<p>No events yet</p>`;
     d1.data.events.forEach(e=>{
-      html += `<p>${e.time}' - ${e.type} - ${e.side} - ${e.detail.player?.name || ''}</p>`;
+      html += `<p><span style="color:#00c853">${e.time}'</span> - ${e.type} - ${e.side} - ${e.detail.player?.name || ''}</p>`;
     });
     html += `<h4>Stats</h4>`;
     d1.data.stats.forEach(s=>{ html += `<p>${s.label}: ${s.home} - ${s.away}</p>`; });
