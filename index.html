@@ -6,9 +6,13 @@
 <title>Live Football</title>
 <style>
 body{font-family:Arial;background:#0f0f0f;color:#fff;padding:10px;margin:0}
-button{padding:10px;margin:5px;border:0;border-radius:8px;background:#00c853;color:#fff;font-weight:bold;cursor:pointer}
+button{padding:10px;margin:5px 2px;border:0;border-radius:8px;background:#00c853;color:#fff;font-weight:bold;cursor:pointer}
+button.small{padding:8px 12px;background:#1e1e1e;color:#fff;border:1px solid #333}
+button.small.active{background:#00c853;border-color:#00c853}
+button.refresh{background:#ff9800}
 input,select{padding:10px;width:95%;margin:5px 0;border-radius:8px;border:0;background:#1e1e1e;color:#fff}
-.card{background:#1e1e1e;padding:12px;margin:8px 0;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:10px}
+.card{background:#1e1e1e;padding:12px;margin:0 0 8px 0;border-radius:0 0 10px 10px;cursor:pointer;display:flex;align-items:center;gap:10px}
+.group-head{background:#2a2a2a;padding:10px 12px;border-radius:10px 10px 0 0;margin-top:14px;font-weight:bold;font-size:13px;border-bottom:1px solid #00c853;display:flex;justify-content:space-between}
 .time{color:#00c853;font-weight:bold;font-size:14px;min-width:55px;text-align:center}
 .teams{flex:1}
 .team-row{display:flex;justify-content:space-between;padding:2px 0;font-size:15px}
@@ -18,11 +22,19 @@ input,select{padding:10px;width:95%;margin:5px 0;border-radius:8px;border:0;back
 table{width:100%;border-collapse:collapse;background:#1e1e1e}
 td,th{padding:8px;border-bottom:1px solid #333;text-align:left}
 .tab{display:none}.tab.active{display:block}
+.date-row{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
 </style>
 </head>
 <body>
 
 <h2>⚽ LIVE FOOTBALL</h2>
+
+<div class="date-row">
+  <button class="small" id="btnYesterday" onclick="setDate(-1)">◀ Yesterday</button>
+  <button class="small active" id="btnToday" onclick="setDate(0)">Today</button>
+  <button class="small" id="btnTomorrow" onclick="setDate(1)">Tomorrow ▶</button>
+  <button class="refresh" onclick="loadMatches()">🔄 Refresh</button>
+</div>
 
 <input type="date" id="date" value="2026-12-01">
 <button onclick="loadMatches()">Show All Games</button>
@@ -47,6 +59,20 @@ function showTab(id){
   document.getElementById(id).classList.add('active');
 }
 
+// Yesterday / Today / Tomorrow
+function setDate(offset){
+  let d = new Date();
+  d.setDate(d.getDate() + offset);
+  let iso = d.toISOString().slice(0,10);
+  document.getElementById('date').value = iso;
+  // highlight active
+  document.querySelectorAll('.date-row .small').forEach(b=>b.classList.remove('active'));
+  if(offset===-1) document.getElementById('btnYesterday').classList.add('active');
+  if(offset===0) document.getElementById('btnToday').classList.add('active');
+  if(offset===1) document.getElementById('btnTomorrow').classList.add('active');
+  loadMatches();
+}
+
 async function loadMatches(){
   showTab('matchesTab');
   document.getElementById('matches').innerHTML = "Loading...";
@@ -55,23 +81,41 @@ async function loadMatches(){
     let res = await fetch(`/api?type=matches&date=${date}`);
     let j = await res.json();
     if(!j.success){ document.getElementById('matches').innerHTML = "Error: " + j.message; return; }
-    let html = `<p>Credits: ${j.credits_remaining} | ${j.data.date}</p>`;
+
+    // Group by Country + League
+    let groups = {};
     j.data.matches.forEach(m=>{
-      let isLive = m.status.is_live;
-      let timeText = isLive ? (m.status.display || m.status.minute + "'") : m.kickoff;
-      if(m.status.status === "finished") timeText = "FT";
-      if(m.status.status === "postponed") timeText = "PP";
-      let scoreText = (m.home.score === null || m.home.score === undefined || m.home.score === "") ? "vs" : `${m.home.score} - ${m.away.score}`;
-      html += `<div class="card" onclick="loadDetails('${m.id}')">
-        <div class="time ${isLive ? 'live' : ''}">${timeText}</div>
-        <div class="teams">
-          <div style="font-size:11px;color:#aaa">${m.league.name} ${m.league.country ? '• '+m.league.country : ''}</div>
-          <div class="team-row"><span>${m.home.name}</span></div>
-          <div class="team-row"><span>${m.away.name}</span></div>
-        </div>
-        <div class="score">${scoreText}</div>
-      </div>`;
+      let country = m.league.country || m.league.country_name || "World";
+      let leagueName = m.league.name;
+      let key = country + " • " + leagueName;
+      if(!groups[key]) groups[key] = [];
+      groups[key].push(m);
     });
+
+    let html = `<p>Credits: ${j.credits_remaining} | ${j.data.date} | ${j.data.matches.length} games</p>`;
+
+    for(let groupName in groups){
+      // Group header = Country + League
+      let first = groups[groupName][0];
+      let country = first.league.country || first.league.country_name || "World";
+      let leagueName = first.league.name;
+      html += `<div class="group-head"><span>🌍 ${country}</span><span>🏆 ${leagueName}</span></div>`;
+      groups[groupName].forEach(m=>{
+        let isLive = m.status.is_live;
+        let timeText = isLive ? (m.status.display || m.status.minute + "'") : m.kickoff;
+        if(m.status.status === "finished") timeText = "FT";
+        if(m.status.status === "postponed") timeText = "PP";
+        let scoreText = (m.home.score === null || m.home.score === undefined || m.home.score === "") ? "vs" : `${m.home.score} - ${m.away.score}`;
+        html += `<div class="card" onclick="loadDetails('${m.id}')">
+          <div class="time ${isLive ? 'live' : ''}">${timeText}</div>
+          <div class="teams">
+            <div class="team-row"><span>${m.home.name}</span></div>
+            <div class="team-row"><span>${m.away.name}</span></div>
+          </div>
+          <div class="score">${scoreText}</div>
+        </div>`;
+      });
+    }
     if(j.data.matches.length === 0) html += "<p>No matches for this date.</p>";
     document.getElementById('matches').innerHTML = html;
   }catch(e){ document.getElementById('matches').innerHTML = "Error: " + e.message; }
@@ -84,32 +128,20 @@ async function loadTable(){
   try{
     let res = await fetch(`/api?type=standings&league_id=${league}`);
     let j = await res.json();
-    console.log("TABLE DEBUG:", j);
-    if(!j.success){
-      document.getElementById('table').innerHTML = "API Error: " + (j.message || "Unknown");
-      return;
-    }
+    if(!j.success){ document.getElementById('table').innerHTML = "API Error: " + (j.message || "Unknown"); return; }
     let tableData = null;
-    if(j.data && j.data.standings && j.data.standings.length > 0 && j.data.standings[0].table){
-      tableData = j.data.standings[0].table;
-    } else if(j.data && j.data.table){
-      tableData = j.data.table;
-    } else if(j.data && Array.isArray(j.data)){
-      tableData = j.data;
-    } else {
-      document.getElementById('table').innerHTML = "No standings yet for this league. Try another league.<br><br>Raw: " + JSON.stringify(j).substring(0,500);
-      return;
-    }
-    let html = `<h3>${league}</h3><table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>Pts</th></tr>`;
+    if(j.data && j.data.standings && j.data.standings.length > 0 && j.data.standings[0].table) tableData = j.data.standings[0].table;
+    else if(j.data && j.data.table) tableData = j.data.table;
+    else if(j.data && Array.isArray(j.data)) tableData = j.data;
+    else { document.getElementById('table').innerHTML = "No standings yet for this league.<br>Raw: " + JSON.stringify(j).substring(0,500); return; }
+    let html = `<h3>${league}</h3><table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>Pts</th></tr>`;
     tableData.forEach(r=>{
       let teamName = r.team?.name || r.team || "-";
-      html += `<tr><td>${r.rank ?? r.position}</td><td>${teamName}</td><td>${r.played ?? r.p ?? "-"}</td><td>${r.won ?? "-"}</td><td>${r.drawn ?? "-"}</td><td>${r.lost ?? "-"}</td><td>${r.goals_for ?? r.gf ?? "-"}</td><td>${r.goals_against ?? r.ga ?? "-"}</td><td><b>${r.points ?? r.pts}</b></td></tr>`;
+      html += `<tr><td>${r.rank ?? r.position}</td><td>${teamName}</td><td>${r.played ?? "-"}</td><td>${r.won ?? "-"}</td><td>${r.drawn ?? "-"}</td><td>${r.lost ?? "-"}</td><td><b>${r.points ?? r.pts}</b></td></tr>`;
     });
     html += `</table>`;
     document.getElementById('table').innerHTML = html;
-  }catch(e){
-    document.getElementById('table').innerHTML = "Error: " + e.message;
-  }
+  }catch(e){ document.getElementById('table').innerHTML = "Error: " + e.message; }
 }
 
 async function loadDetails(match_id){
@@ -130,9 +162,7 @@ async function loadDetails(match_id){
       else d1.data.events.forEach(e=>{ html += `<p><span style="color:#00c853">${e.time}'</span> - ${e.type} - ${e.side} - ${e.detail.player?.name || ''}</p>`; });
       html += `<h4>Stats</h4>`;
       if(d1.data.stats) d1.data.stats.forEach(s=>{ html += `<p>${s.label}: ${s.home} - ${s.away}</p>`; });
-    } else {
-      html += `<p>Details: ${d1.message || "Not available"}</p>`;
-    }
+    } else { html += `<p>Details: ${d1.message || "Not available"}</p>`; }
     if(d2.success){
       html += `<h3>LINEUPS</h3><p>Home Formation: ${d2.data.formation.home} | Away: ${d2.data.formation.away}</p>`;
       html += `<p><b>Home:</b> ${d2.data.home.starting.map(p=>p.name).join(', ')}</p>`;
@@ -145,6 +175,8 @@ async function loadDetails(match_id){
     document.getElementById('details').innerHTML = html;
   }catch(e){ document.getElementById('details').innerHTML = "Error: " + e.message; }
 }
+// Set date to today automatically
+document.getElementById('date').value = new Date().toISOString().slice(0,10);
 loadMatches();
 </script>
 </body>
