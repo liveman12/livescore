@@ -1,423 +1,107 @@
 <!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Live Football</title>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Live Football - All</title>
 <style>
 body{font-family:Arial;background:#0f0f0f;color:#fff;padding:10px;margin:0}
 button{padding:10px;margin:5px 2px;border:0;border-radius:8px;background:#00c853;color:#fff;font-weight:bold;cursor:pointer}
 button.small{padding:8px 12px;background:#1e1e1e;color:#fff;border:1px solid #333}
-button.small.active{background:#00c853;border-color:#00c853}
+button.small.active{background:#00c853}
 button.refresh{background:#ff9800}
-input,select{padding:10px;width:95%;margin:5px 0;border-radius:8px;border:0;background:#1e1e1e;color:#fff}
+input{padding:10px;width:95%;margin:5px 0;border-radius:8px;border:0;background:#1e1e1e;color:#fff}
 .card{background:#1e1e1e;padding:12px;margin:0 0 8px 0;border-radius:0 0 10px 10px;cursor:pointer;display:flex;align-items:center;gap:10px}
 .group-head{background:#2a2a2a;padding:10px 12px;border-radius:10px 10px 0 0;margin-top:14px;font-weight:bold;font-size:13px;border-bottom:1px solid #00c853;display:flex;justify-content:space-between;cursor:pointer}
 .time{color:#00c853;font-weight:bold;font-size:14px;min-width:55px;text-align:center}
-.teams{flex:1}
-.team-row{display:flex;justify-content:space-between;padding:2px 0;font-size:15px}
-.score{font-weight:bold;font-size:16px;min-width:60px;text-align:center}
-.card .score{display:flex;align-items:center;justify-content:center}
-.live{color:#ff3b30 !important;animation:blink 1s infinite}
-@keyframes blink{50%{opacity:0.4}}
-table{width:100%;border-collapse:collapse;background:#1e1e1e}
-td,th{padding:8px;border-bottom:1px solid #333;text-align:left}
+.teams{flex:1}.team-row{display:flex;justify-content:space-between;padding:2px 0}
+.score{font-weight:bold;min-width:60px;text-align:center}
+.live{color:#ff3b30!important;animation:blink 1s infinite}@keyframes blink{50%{opacity:.4}}
+table{width:100%;border-collapse:collapse;background:#1e1e1e}td,th{padding:8px;border-bottom:1px solid #333;text-align:left}
 .tab{display:none}.tab.active{display:block}
 .date-row{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
 .detail-tabs{display:flex;gap:15px;overflow-x:auto;border-bottom:2px solid #333;padding-bottom:5px;margin:10px 0;white-space:nowrap}
-.detail-tabs span{cursor:pointer;color:#aaa;font-weight:bold;padding:5px 2px}
-.detail-tabs span.active{color:#fff;border-bottom:3px solid #00c853}
-.scoreboard{background:#1e1e1e;border-radius:10px;padding:15px;text-align:center;margin:10px 0}
-.scoreboard .big{font-size:24px;font-weight:bold}
-.score-line{margin-top:4px;font-size:14px}
-.score-line b{color:#fff}
-.score-line span{color:#aaa}
+.detail-tabs span{cursor:pointer;color:#aaa;font-weight:bold;padding:5px 2px}.detail-tabs span.active{color:#fff;border-bottom:3px solid #00c853}
+.scoreboard{background:#1e1e1e;border-radius:10px;padding:15px;text-align:center;margin:10px 0}.scoreboard .big{font-size:24px;font-weight:bold}
+.score-line{margin-top:4px}.score-line b{color:#fff}.score-line span{color:#aaa}
 .event-row{display:flex;align-items:center;gap:10px;background:#1e1e1e;padding:10px;margin:5px 0;border-radius:8px}
-.event-row.home{flex-direction:row}
-.event-row.away{flex-direction:row-reverse;text-align:right}
-.event-time{color:#00c853;font-weight:bold;min-width:45px;text-align:center}
-.stat-row{margin:12px 0}
-.stat-top{display:flex;justify-content:space-between;font-size:14px;font-weight:bold}
-.stat-label{text-align:center;color:#aaa;font-size:13px;margin:3px 0}
-.stat-bar{display:flex;height:8px;border-radius:5px;overflow:hidden;background:#333}
-.stat-bar .h{background:#00c853}
-.stat-bar .a{background:#e91e63}
+.event-row.away{flex-direction:row-reverse;text-align:right}.event-time{color:#00c853;font-weight:bold;min-width:45px;text-align:center}
+.stat-row{margin:12px 0}.stat-top{display:flex;justify-content:space-between;font-weight:bold}.stat-bar{display:flex;height:8px;border-radius:5px;overflow:hidden;background:#333}.stat-bar .h{background:#00c853}.stat-bar .a{background:#e91e63}
 .section-head{background:#000;padding:8px;text-align:center;font-weight:bold;margin:15px 0 5px 0;border-radius:5px}
 .half-head{background:#000;padding:8px;text-align:center;font-weight:bold;margin:12px 0 5px 0;border-radius:5px}
-.player{padding:6px 0;border-bottom:1px solid #2a2a2a;font-size:14px}
-tr.highlight{background:#004d2a !important}
-.cache-note{font-size:12px;color:#aaa}
-.live-badge{color:#ff3b30;font-weight:bold;animation:blink 1s infinite}
-.info-box{background:#1e1e1e;padding:15px;border-radius:10px;text-align:center;color:#aaa;margin:10px 0}
-</style>
-</head>
-<body>
+.player{padding:6px 0;border-bottom:1px solid #2a2a2a;font-size:14px;cursor:pointer}
+tr.highlight{background:#004d2a!important}.info-box{background:#1e1e1e;padding:15px;border-radius:10px;text-align:center;color:#aaa;margin:10px 0}
+img.logo{width:22px;height:22px;vertical-align:middle;border-radius:50%;object-fit:cover}
+img.avatar{width:32px;height:32px;border-radius:50%;object-fit:cover;vertical-align:middle}
+</style></head><body>
 <h2>⚽ LIVE FOOTBALL</h2>
 <div class="date-row">
-  <button class="small" id="btnYesterday" onclick="setDate(-1)">◀ Yesterday</button>
-  <button class="small active" id="btnToday" onclick="setDate(0)">Today</button>
-  <button class="small" id="btnTomorrow" onclick="setDate(1)">Tomorrow ▶</button>
-  <button class="refresh" onclick="refreshCurrent()">🔄 Refresh</button>
+<button class="small" onclick="setDate(-1)">◀ Yesterday</button>
+<button class="small active" onclick="setDate(0)">Today</button>
+<button class="small" onclick="setDate(1)">Tomorrow ▶</button>
+<button class="refresh" onclick="refreshCurrent()">🔄 Refresh</button>
+<button class="small" onclick="showSearch()">🔍 Search Team / Player</button>
+<button class="small" onclick="showLeagues()">🏆 All Leagues</button>
 </div>
 <div class="date-row">
-  <button class="small active" id="fAll" onclick="setFilter('all')">All Games</button>
-  <button class="small" id="fLive" onclick="setFilter('live')">🔴 Live</button>
-  <button class="small" id="fFinished" onclick="setFilter('finished')">Finished</button>
-  <button class="small" id="fUpcoming" onclick="setFilter('upcoming')">Upcoming</button>
+<button class="small active" id="fAll" onclick="setFilter('all')">All</button>
+<button class="small" id="fLive" onclick="setFilter('live')">🔴 Live</button>
+<button class="small" id="fFinished" onclick="setFilter('finished')">Finished</button>
+<button class="small" id="fUpcoming" onclick="setFilter('upcoming')">Upcoming</button>
 </div>
 <input type="date" id="date" value="2026-12-03" onchange="onDatePick()">
-<button onclick="loadMatches(true)">Show All Games</button>
+<div id="searchBox" style="display:none"><input id="searchInput" placeholder="Type team or player e.g. Haaland, Man City"><button onclick="doSearch()">Search</button><div id="searchRes"></div></div>
 <div id="matchesTab" class="tab active"><div id="matches"></div></div>
 <div id="tableTab" class="tab"><div id="table"></div></div>
 <div id="detailsTab" class="tab"><div id="details"></div></div>
+<div id="leaguesTab" class="tab"><div id="leagues"></div></div>
+<div id="teamTab" class="tab"><div id="teamDiv"></div></div>
+<div id="playerTab" class="tab"><div id="playerDiv"></div></div>
 <script>
-let currentDetails = {d1:null,d2:null,d3:null,standings:null,scorers:null,tab:'summary',league_id:null,match_id:null,homeName:"",awayName:"",leagueName:""};
-let currentFilter='all';
-let lastMatchesData=null;
-let lastTableLeague=null, lastTableLabel=null;
-let prevDate=null, prevFilter='all', prevScroll=0;
-let _fromPop=false, _fromRefresh=false;
-let lastCredits = null;
-let matchesCache = {};
-let detailsCache = {};
-let lineupsCache = {};
-let h2hCache = {};
-let standingsCache = {};
-let scorersCache = {};
-try{ matchesCache = JSON.parse(localStorage.getItem('lf_cache_matches')||'{}'); }catch(e){ matchesCache={}; }
-try{ standingsCache = JSON.parse(localStorage.getItem('lf_cache_standings')||'{}'); }catch(e){ standingsCache={}; }
-function saveMatchesCache(){ try{ localStorage.setItem('lf_cache_matches', JSON.stringify(matchesCache)); }catch(e){} }
-function saveStandingsCache(){ try{ localStorage.setItem('lf_cache_standings', JSON.stringify(standingsCache)); }catch(e){} }
-// FIXED: ONLY real Cup - Champions League / Europa / Conference NOT Cup, dem get Table
-function isCupLeague(name){
-  name=(name||"").toLowerCase();
-  return name.includes("cup") ||
-         name.includes("copa") ||
-         name.includes("pokal") ||
-         name.includes("kupa") ||
-         name.includes("coupe") ||
-         name.includes("coppa") ||
-         name.includes("taca") ||
-         name.includes("taça") ||
-         name.includes("knvb beker");
-}
-function cacheTTL(dateStr){
-  let today = new Date().toISOString().slice(0,10);
-  if(dateStr < today) return 6*60*60*1000;
-  if(dateStr > today) return 10*60*1000;
-  return 60*1000;
-}
-function getCachedMatches(dateStr){
-  let c = matchesCache[dateStr];
-  if(!c) return null;
-  if(Date.now() - c.time > cacheTTL(dateStr)) return null;
-  return c.j;
-}
-function showTab(id){ document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); document.getElementById(id).classList.add('active'); }
-function saveState(){
-  try{
-    if(document.getElementById('detailsTab').classList.contains('active') && currentDetails.match_id){
-      localStorage.setItem('lf_state', JSON.stringify({type:'details', match_id:currentDetails.match_id, league_id:currentDetails.league_id, tab:currentDetails.tab}));
-    } else if(document.getElementById('tableTab').classList.contains('active') && lastTableLeague){
-      localStorage.setItem('lf_state', JSON.stringify({type:'table', league:lastTableLeague, label:lastTableLabel}));
-    } else {
-      localStorage.setItem('lf_state', JSON.stringify({type:'matches', date:document.getElementById('date').value, filter:currentFilter}));
-    }
-  }catch(e){}
-}
-function pushMatches(date, filter){
-  try{
-    let cur = window.history.state;
-    if(cur && cur.view==='matches' && cur.date===date && cur.filter===filter) return;
-    history.pushState({view:'matches', date:date, filter:filter}, '', '#');
-  }catch(e){}
-}
-function applyFilterUI(f){
-  document.getElementById('fAll').classList.toggle('active',f==='all');
-  document.getElementById('fLive').classList.toggle('active',f==='live');
-  document.getElementById('fFinished').classList.toggle('active',f==='finished');
-  document.getElementById('fUpcoming').classList.toggle('active',f==='upcoming');
-}
-function goBackManual(){
-  let backDate = prevDate || document.getElementById('date').value;
-  let backFilter = prevFilter || 'all';
-  let backScroll = prevScroll || 0;
-  document.getElementById('date').value = backDate;
-  currentFilter = backFilter;
-  applyFilterUI(backFilter);
-  try{ localStorage.setItem('lf_state', JSON.stringify({type:'matches', date:backDate, filter:backFilter})); }catch(e){}
-  let cached = getCachedMatches(backDate);
-  if(cached){ lastMatchesData=cached; renderMatches(cached, true); }
-  else if(lastMatchesData && lastMatchesData.data && lastMatchesData.data.date===backDate){ renderMatches(lastMatchesData, true); }
-  else { loadMatches(); }
-  setTimeout(()=>{ window.scrollTo(0, backScroll); }, 50);
-  setTimeout(()=>{ window.scrollTo(0, backScroll); }, 250);
-}
-function goBack(){
-  if(window.history.state && (window.history.state.view==='details' || window.history.state.view==='table' || window.history.state.view==='matches')){
-    history.back(); return;
-  }
-  goBackManual();
-}
-window.addEventListener('popstate', function(e){
-  _fromPop=true;
-  if(!e.state || e.state.view==='matches'){
-    let d = (e.state && e.state.date) || prevDate || document.getElementById('date').value;
-    let f = (e.state && e.state.filter) || prevFilter || 'all';
-    prevDate = d; prevFilter = f;
-    document.getElementById('date').value = d;
-    currentFilter = f;
-    applyFilterUI(f);
-    let today = new Date().toISOString().slice(0,10);
-    let y = new Date(); y.setDate(y.getDate()-1);
-    let t = new Date(); t.setDate(t.getDate()+1);
-    document.getElementById('btnYesterday').classList.toggle('active', d===y.toISOString().slice(0,10));
-    document.getElementById('btnToday').classList.toggle('active', d===today);
-    document.getElementById('btnTomorrow').classList.toggle('active', d===t.toISOString().slice(0,10));
-    let cached = getCachedMatches(d);
-    if(cached){ lastMatchesData=cached; renderMatches(cached, true); }
-    else { lastMatchesData=null; loadMatches(); }
-  } else if(e.state.view==='details'){
-    loadDetails(e.state.match_id, e.state.league_id, true);
-  } else if(e.state.view==='table'){
-    loadTable(e.state.league, e.state.label, true);
-  }
-  _fromPop=false;
-});
-function refreshCurrent(){
-  if(document.getElementById('detailsTab').classList.contains('active') && currentDetails.match_id){
-    let keepTab=currentDetails.tab;
-    _fromRefresh=true;
-    delete detailsCache[currentDetails.match_id];
-    if(keepTab==='lineups') delete lineupsCache[currentDetails.match_id];
-    if(keepTab==='h2h') delete h2hCache[currentDetails.match_id];
-    loadDetails(currentDetails.match_id, currentDetails.league_id, true, true).then(()=>{ _fromRefresh=false; if(keepTab!=='summary') showDetailTab(keepTab, true); });
-    return;
-  }
-  if(document.getElementById('tableTab').classList.contains('active') && lastTableLeague){
-    _fromRefresh=true;
-    delete standingsCache[lastTableLeague]; saveStandingsCache();
-    loadTable(lastTableLeague, lastTableLabel, true, true); _fromRefresh=false;
-    return;
-  }
-  loadMatches(true);
-}
-function onDatePick(){
-  currentFilter='all'; applyFilterUI('all');
-  lastMatchesData=null;
-  pushMatches(document.getElementById('date').value, 'all');
-  loadMatches();
-}
-function setDate(offset, _noPush){
-  let d = new Date(); d.setDate(d.getDate()+offset);
-  document.getElementById('date').value = d.toISOString().slice(0,10);
-  document.getElementById('btnYesterday').classList.remove('active');
-  document.getElementById('btnToday').classList.remove('active');
-  document.getElementById('btnTomorrow').classList.remove('active');
-  if(offset===-1) document.getElementById('btnYesterday').classList.add('active');
-  if(offset===0) document.getElementById('btnToday').classList.add('active');
-  if(offset===1) document.getElementById('btnTomorrow').classList.add('active');
-  let want = offset===-1 ? 'finished' : offset===1 ? 'upcoming' : 'all';
-  currentFilter = want;
-  applyFilterUI(want);
-  if(!_noPush && !_fromPop) pushMatches(document.getElementById('date').value, want);
-  loadMatches();
-}
-function setFilter(f, _noPush){
-  currentFilter=f;
-  applyFilterUI(f);
-  if(!_noPush && !_fromPop) pushMatches(document.getElementById('date').value, f);
-  saveState();
-  if(lastMatchesData) renderMatches(lastMatchesData, true);
-}
-function isFinishedMatch(m){ let s=(m.status&&m.status.status||"").toLowerCase(); return s==="finished"||s==="full_time"||s==="full time"||s==="ft"; }
-function isLiveMatch(m){ return !!(m.status&&m.status.is_live); }
-function filterList(list){
-  if(currentFilter==='live') return list.filter(isLiveMatch);
-  if(currentFilter==='finished') return list.filter(isFinishedMatch);
-  if(currentFilter==='upcoming') return list.filter(m=>!isLiveMatch(m)&&!isFinishedMatch(m));
-  return list;
-}
-function renderMatches(j, fromCache){
-  lastMatchesData=j;
-  if(j.credits_remaining!==undefined) lastCredits=j.credits_remaining;
-  showTab('matchesTab');
-  let all=j.data.matches.filter(m=>m.home&&m.away);
-  let shown=filterList(all);
-  let groups={}; shown.forEach(m=>{ let country=(m.league&&(m.league.country||m.league.country_name))||"World"; let leagueName=(m.league&&m.league.name)||"League"; let key=country+" • "+leagueName; if(!groups[key]) groups[key]=[]; groups[key].push(m); });
-  let html=`<p>Credits: ${lastCredits!==null?lastCredits:j.credits_remaining} | ${j.data.date} | ${shown.length} of ${all.length} games • ${currentFilter==='all'?'All':currentFilter} ${fromCache?'<span class="cache-note">• Cached - 0 API used</span>':''}</p>`;
-  for(let k in groups){ let first=groups[k][0]; let country=(first.league&&(first.league.country||first.league.country_name))||"World"; let leagueName=(first.league&&first.league.name)||"League"; let leagueId=(first.league&&(first.league.id||first.league.league_id))||""; let cupTag = isCupLeague(leagueName) ? " 🏆 Cup" : ""; html+=`<div class="group-head" onclick="loadTable('${leagueId}','${leagueName} - ${country}')"><span>🌍 ${country}</span><span>🏆 ${leagueName}${cupTag} → Table</span></div>`; groups[k].forEach(m=>{ let isLive=m.status&&m.status.is_live; let timeText=isLive?(m.status.display||(m.status.minute?m.status.minute+"'" : "LIVE")):(m.kickoff||""); if(m.status&&m.status.status==="finished") timeText="FT"; if(m.status&&m.status.status==="postponed") timeText="PP"; let scoreText=(m.home.score===null||m.home.score===undefined||m.home.score==="")?"-":`${m.home.score} - ${m.away.score}`; let lid=(m.league&&(m.league.id||m.league.league_id))||""; let lname=(m.league&&m.league.name)||""; html+=`<div class="card" onclick="loadDetails('${m.id}','${lid}','${lname.replace(/'/g,"")}')"><div class="time ${isLive?'live':''}">${timeText}</div><div class="teams"><div class="team-row"><span>${m.home.name}</span></div><div class="team-row"><span>${m.away.name}</span></div></div><div class="score">${scoreText}</div></div>`; }); }
-  if(shown.length===0) html+="<p>No "+currentFilter+" matches for this day.</p>";
-  document.getElementById('matches').innerHTML=html;
-  saveState();
-  setTimeout(()=>{
-    let ids=[...new Set(all.filter(m=>!isCupLeague(m.league&&m.league.name)).map(m=>m.league && (m.league.id||m.league.league_id)).filter(Boolean))].slice(0,4);
-    ids.forEach(id=>{
-      if(!standingsCache[id] || Date.now()-standingsCache[id].time > 5*60*1000){
-        fetch(`/api?type=standings&league_id=${id}`).then(r=>r.json()).then(j=>{ if(j.success){ standingsCache[id]={j:j,time:Date.now()}; saveStandingsCache(); } }).catch(()=>{});
-      }
-    });
-  }, 800);
-}
-async function loadMatches(force){
-  let date = document.getElementById('date').value;
-  if(!force){
-    let cached = getCachedMatches(date);
-    if(cached){ renderMatches(cached, true); return; }
-  }
-  showTab('matchesTab'); document.getElementById('matches').innerHTML = "Loading...";
-  try{ let res = await fetch(`/api?type=matches&date=${date}`); let j = await res.json(); if(!j.success){ document.getElementById('matches').innerHTML = "Error: " + j.message; return; } matchesCache[date]={j:j, time:Date.now()}; saveMatchesCache(); renderMatches(j, false); }catch(e){ document.getElementById('matches').innerHTML="Error: "+e.message; }
-}
-async function loadTable(league, customLabel, _noPush, force){
-  if(!_fromPop && !_fromRefresh && !document.getElementById('tableTab').classList.contains('active')){ prevDate=document.getElementById('date').value; prevFilter=currentFilter; prevScroll=window.scrollY||0; }
-  lastTableLeague=league; lastTableLabel=customLabel;
-  showTab('tableTab');
-  if(!league){ document.getElementById('table').innerHTML="Select a league first"; return; }
-  let label = customLabel || league;
-  if(!_fromPop && !_fromRefresh && !_noPush){ try{ history.pushState({view:'table', league:league, label:customLabel}, '', '#table'); }catch(e){} }
-  if(isCupLeague(label)){
-    document.getElementById('table').innerHTML=`<button onclick="goBack()">⬅ Back</button><h3>🏆 ${label}</h3><div class="info-box">🏆 This is a CUP competition<br>No league table for Cup.<br>Knockout - winner goes to next round.</div><p style="text-align:center">Tap a League match (e.g. EPL, La Liga) to see its Table.</p>`;
-    return;
-  }
-  let cached = standingsCache[league];
-  let isFresh = cached && Date.now()-cached.time < 5*60*1000;
-  if(cached){
-    renderTable(cached.j, label, true);
-    if(isFresh && !force) return;
-  } else {
-    document.getElementById('table').innerHTML=`<button onclick="goBack()">⬅ Back</button><h3>🏆 ${label}</h3><p>Loading table...</p><table><tr><th>#</th><th>Team</th><th>P</th><th>Pts</th></tr><tr><td>-</td><td>Loading...</td><td>-</td><td>-</td></tr></table>`;
-  }
-  try{ let res=await fetch(`/api?type=standings&league_id=${league}`); let j=await res.json(); if(j.credits_remaining!==undefined) lastCredits=j.credits_remaining; if(!j.success){ if(!cached) document.getElementById('table').innerHTML=`<button onclick="goBack()">⬅ Back</button><h3>${label}</h3><div class="info-box">No standings yet for this league.<br>${j.message||""}</div>`; return; } standingsCache[league]={j:j, time:Date.now()}; saveStandingsCache(); if(lastTableLeague===league) renderTable(j, label, false); }catch(e){ if(!cached) document.getElementById('table').innerHTML="Error: "+e.message; }
-}
-function renderTable(j, label, fromCache){
-  let td=null; if(j.data&&j.data.standings&&j.data.standings.length>0&&j.data.standings[0].table) td=j.data.standings[0].table; else if(j.data&&j.data.table) td=j.data.table; else if(j.data&&Array.isArray(j.data)) td=j.data; else { document.getElementById('table').innerHTML=`<button onclick="goBack()">⬅ Back</button><h3>${label}</h3><div class="info-box">No standings yet for this league.</div>`; return; }
-  let html=`<button onclick="goBack()">⬅ Back</button><h3>🏆 ${label}</h3>${fromCache?'<p class="cache-note">Cached - 0 API used</p>':''}<table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>Pts</th></tr>`; td.forEach(r=>{ html+=`<tr><td>${r.rank??r.position}</td><td>${r.team?.name||r.team||"-"}</td><td>${r.played??"-"}</td><td>${r.won??"-"}</td><td>${r.drawn??"-"}</td><td>${r.lost??"-"}</td><td><b>${r.points??r.pts}</b></td></tr>`; }); html+=`</table>`; document.getElementById('table').innerHTML=html; saveState();
-}
-function iconFor(type){ type=(type||"").toLowerCase(); if(type.includes("goal")) return "⚽"; if(type.includes("yellow")) return "🟨"; if(type.includes("red")) return "🟥"; if(type.includes("substitution")||type.includes("sub")) return "🔄"; if(type.includes("penalty")) return "🎯"; if(type.includes("own")) return "⚽"; if(type.includes("var")) return "📺"; return "•"; }
-function parseNum(v){ if(v===null||v===undefined) return 0; let s=String(v).replace("%","").replace(/\(.*\)/,"").trim(); let n=parseFloat(s); return isNaN(n)?0:n; }
-async function showDetailTab(tab, force){
-  currentDetails.tab=tab; saveState();
-  if(tab==='lineups' && !lineupsCache[currentDetails.match_id]){
-    document.getElementById('details').innerHTML="Loading lineups...";
-    try{ let r=await fetch(`/api?type=lineups&match_id=${currentDetails.match_id}`); let d2=await r.json(); if(d2.credits_remaining!==undefined) lastCredits=d2.credits_remaining; lineupsCache[currentDetails.match_id]=d2; currentDetails.d2=d2; }catch(e){ currentDetails.d2={success:false,message:e.message}; }
-  } else if(tab==='lineups'){ currentDetails.d2=lineupsCache[currentDetails.match_id]; }
-  if(tab==='h2h' && !h2hCache[currentDetails.match_id]){
-    document.getElementById('details').innerHTML="Loading H2H...";
-    try{ let r=await fetch(`/api?type=h2h&match_id=${currentDetails.match_id}`); let d3=await r.json(); if(d3.credits_remaining!==undefined) lastCredits=d3.credits_remaining; h2hCache[currentDetails.match_id]=d3; currentDetails.d3=d3; }catch(e){ currentDetails.d3={success:false,message:e.message}; }
-  } else if(tab==='h2h'){ currentDetails.d3=h2hCache[currentDetails.match_id]; }
-  if(tab==='standings' && !currentDetails.standings && currentDetails.league_id){
-    if(isCupLeague(currentDetails.leagueName)){
-      currentDetails.standings={success:false, isCup:true, message:"Cup"};
-    } else {
-      document.getElementById('details').innerHTML="Loading standings...";
-      try{ if(standingsCache[currentDetails.league_id] && Date.now()-standingsCache[currentDetails.league_id].time < 5*60*1000){ currentDetails.standings=standingsCache[currentDetails.league_id].j; } else { let r=await fetch(`/api?type=standings&league_id=${currentDetails.league_id}`); currentDetails.standings=await r.json(); if(currentDetails.standings.credits_remaining!==undefined) lastCredits=currentDetails.standings.credits_remaining; if(currentDetails.standings.success){ standingsCache[currentDetails.league_id]={j:currentDetails.standings, time:Date.now()}; saveStandingsCache(); } } }catch(e){ currentDetails.standings={success:false,message:e.message}; }
-    }
-  }
-  if(tab==='standings' && !currentDetails.scorers && currentDetails.league_id && !isCupLeague(currentDetails.leagueName)){
-    try{ let r=await fetch(`/api?type=scorers&league_id=${currentDetails.league_id}`); let sc=await r.json(); if(sc.success) currentDetails.scorers=sc; }catch(e){}
-  }
-  renderDetails();
-}
-function getMatchStatus(d1, header){
-  let stObj = header.status || (d1&&d1.data&&d1.data.status) || {};
-  let stRaw = ""; let minute = null, display = "";
-  if(typeof stObj==="string") stRaw=stObj;
-  else { stRaw = stObj.status || stObj.display || stObj.state || ""; minute = stObj.minute ?? stObj.current_minute ?? stObj.time ?? null; display = stObj.display || ""; }
-  if(!minute && d1&&d1.data){ minute = d1.data.minute ?? d1.data.current_minute ?? null; if(!display) display = d1.data.display || ""; }
-  let stLow = String(stRaw+" "+display).toLowerCase();
-  let isLiveFlag = !!(stObj && stObj.is_live) || !!(d1&&d1.data&&d1.data.status&&d1.data.status.is_live) || !!(d1&&d1.data&&d1.data.is_live);
-  let isFinished = stLow.includes("finish") || stLow.includes("full_time") || stLow.includes("full time") || stLow.includes("ft") || stLow.includes("ended") || stLow.includes("complete") || stLow.includes("closed");
-  if(display==="FT" || stRaw==="FT") isFinished=true;
-  let isPostponed = stLow.includes("postpon") || stLow.includes("cancel") || stLow.includes("abandon");
-  let isNotStarted = stLow.includes("not start") || stLow.includes("scheduled") || stLow.includes("upcoming") || stLow.includes("pre_match") || stLow.includes("prematch") || stLow.includes("not_started");
-  let minuteNum = minute!==null && minute!==undefined ? parseInt(minute) : null;
-  if(isNaN(minuteNum)) minuteNum=null;
-  let isLive = false;
-  if(isFinished) isLive=false;
-  else if(isLiveFlag) isLive=true;
-  else if(isPostponed) isLive=false;
-  else if(minuteNum!==null && minuteNum>0) isLive=true;
-  else if(stLow.includes("live") || stLow.includes("in_progress") || stLow.includes("inprogress") || stLow.includes("progress") || stLow.includes("playing") || stLow.includes("1st") || stLow.includes("2nd") || stLow.includes("half") || stLow.includes("'")) isLive=true;
-  return {isFinished, isLive, isPostponed, isNotStarted, minute: minuteNum, display: display, stLow};
-}
-function renderDetails(){
-  let d1=currentDetails.d1, d2=currentDetails.d2, d3=currentDetails.d3; let tab=currentDetails.tab; let header=(d1&&d1.data&&d1.data.header)||{}; let home=header.home||{}, away=header.away||{}; let homeName=currentDetails.homeName||home.name||"Home", awayName=currentDetails.awayName||away.name||"Away"; let homeScore=(home.score!==undefined&&home.score!==null)?home.score:""; let awayScore=(away.score!==undefined&&away.score!==null)?away.score:"";
-  let html=`<button onclick="goBack()">⬅ Back</button>`;
-  let evs=(d1&&d1.data&&d1.data.events)||[];
-  let isGoalType=(t)=>{ t=(t||"").toLowerCase(); return t.includes("goal") && !t.includes("missed"); };
-  let htH=0, htA=0;
-  evs.forEach(e=>{ let mt=parseInt(e.time)||0; if(mt<=45 && isGoalType(e.type)){ let s=(e.side||"home").toLowerCase(); let isOwn=(e.type||"").toLowerCase().includes("own"); if(isOwn) s=(s==="home"?"away":"home"); if(s==="home") htH++; else htA++; }});
-  let curH=(homeScore===""||homeScore===null)?0:Number(homeScore); let curA=(awayScore===""||awayScore===null)?0:Number(awayScore);
-  let shH=Math.max(0,curH-htH), shA=Math.max(0,curA-htA);
-  let st = getMatchStatus(d1, header);
-  let statusText, scoreLabel, bottomLabel;
-  if(st.isFinished){ statusText="Full Time"; scoreLabel="Full Time"; bottomLabel="Full Time"; }
-  else if(st.isLive){ statusText = st.minute!==null ? "LIVE • "+st.minute+"'" : "LIVE"; scoreLabel="Current"; bottomLabel="Live"; }
-  else if(st.isPostponed){ statusText="Postponed"; scoreLabel="Postponed"; bottomLabel="Postponed"; }
-  else if(st.isNotStarted){ statusText="Not Started"; scoreLabel="Kickoff"; bottomLabel="Not Started"; }
-  else { statusText="Full Time"; scoreLabel="Full Time"; bottomLabel="Full Time"; }
-  html+=`<div style="text-align:center;color:#aaa;font-size:12px;margin-top:5px">${currentDetails.leagueName||""} ${isCupLeague(currentDetails.leagueName)?"🏆 Cup":""}</div>`;
-  html+=`<div class="scoreboard"><div style="font-size:12px;color:#aaa">${(d1&&d1.data&&d1.data.venue&&d1.data.venue.name)||""} ${d1&&d1.data&&d1.data.referee? "• Ref: "+d1.data.referee:""}</div><div class="big">${homeName}</div><div class="big">${homeScore} - ${awayScore}</div><div class="big">${awayName}</div><div style="margin-top:10px"><div class="score-line"><span>${scoreLabel}: </span><b>${curH} - ${curA}</b> <span>• ${statusText}</span></div><div class="score-line"><span>1st Half: </span><b>${htH} - ${htA}</b></div><div class="score-line"><span>${st.isLive?'2nd Half (so far)':'2nd Half'}: </span><b>${shH} - ${shA}</b></div></div></div>`;
-  html+=`<div class="detail-tabs"><span class="${tab==='summary'?'active':''}" onclick="showDetailTab('summary')">Summary</span><span class="${tab==='lineups'?'active':''}" onclick="showDetailTab('lineups')">Lineups</span><span class="${tab==='stats'?'active':''}" onclick="showDetailTab('stats')">Stats</span><span class="${tab==='standings'?'active':''}" onclick="showDetailTab('standings')">Standings</span><span class="${tab==='h2h'?'active':''}" onclick="showDetailTab('h2h')">H2H</span></div>`;
-  if(tab==='summary'){
-    let events=(d1&&d1.data&&d1.data.events)||[];
-    if(events.length===0) html+=`<div class="info-box">No events yet<br><small>Match never start or API never give events</small></div>`;
-    else {
-      let sorted=[...events].sort((a,b)=>(parseInt(a.time)||0)-(parseInt(b.time)||0));
-      let firstHalf=sorted.filter(e=>(parseInt(e.time)||0)<=45);
-      let secondHalf=sorted.filter(e=>(parseInt(e.time)||0)>45);
-      let renderList=(list)=>{ let out=""; list.forEach(e=>{ let side=(e.side||"home").toLowerCase(); let player=(e.detail&&e.detail.player&&e.detail.player.name)||(e.detail&&e.detail.in_player&&e.detail.in_player.name)||""; let extra=""; if(e.detail&&e.detail.out_player) extra+=`<br><small>Out: ${e.detail.out_player.name||""}</small>`; if(e.detail&&e.detail.in_player) extra+=`<br><small>In: ${e.detail.in_player.name||""}</small>`; let cls=side==="away"?"away":"home"; out+=`<div class="event-row ${cls}"><div class="event-time">${e.time||""}'</div><div style="flex:1"><b>${iconFor(e.type)} ${e.type||""}</b><br>${player}${extra}</div></div>`; }); return out; };
-      if(firstHalf.length>0){ html+=`<div class="half-head">1st Half: ${htH} - ${htA}</div>`+renderList(firstHalf); }
-      if(secondHalf.length>0){ html+=`<div class="half-head">${st.isLive?'2nd Half (so far)':'2nd Half'}: ${shH} - ${shA}</div>`+renderList(secondHalf); }
-      html+=`<div class="half-head">${bottomLabel}: ${curH} - ${curA}${st.isLive && st.minute!==null ? " • "+st.minute+"'" : ""}</div>`;
-    }
-  }
-  if(tab==='lineups'){ if(d2&&d2.success&&d2.data){ let form=d2.data.formation||{}; html+=`<p style="text-align:center">Formation: ${form.home||"-"} - ${form.away||"-"}</p>`; html+=`<div class="section-head">${homeName}</div>`; if(d2.data.home&&d2.data.home.starting) d2.data.home.starting.forEach(p=>{ html+=`<div class="player">${p.number||""} ${p.name} <span style="color:#aaa">${p.position||""}</span></div>`; }); else html+=`<p>Not released yet</p>`; html+=`<div class="section-head">${awayName}</div>`; if(d2.data.away&&d2.data.away.starting) d2.data.away.starting.forEach(p=>{ html+=`<div class="player">${p.number||""} ${p.name} <span style="color:#aaa">${p.position||""}</span></div>`; }); else html+=`<p>Not released yet</p>`; } else html+=`<div class="info-box">Lineups not available yet<br><small>Lineups dey come 1 hour before kickoff.</small></div>`; }
-  if(tab==='stats'){ let stats=(d1&&d1.data&&d1.data.stats)||[]; if(stats.length===0) html+=`<div class="info-box">No stats yet<br><small>Stats dey come only after match start.</small></div>`; else { html+=`<div class="section-head">Top stats</div>`; stats.forEach(s=>{ let hv=parseNum(s.home), av=parseNum(s.away); let total=hv+av; let hp=total>0? Math.round(hv/total*100):50; let ap=100-hp; html+=`<div class="stat-row"><div class="stat-top"><span>${s.home}</span><span>${s.label}</span><span>${s.away}</span></div><div class="stat-bar"><div class="h" style="width:${hp}%"></div><div class="a" style="width:${ap}%"></div></div></div>`; }); } }
-  if(tab==='standings'){
-    if(isCupLeague(currentDetails.leagueName)){ html+=`<div class="info-box">🏆 ${currentDetails.leagueName}<br><br>This is a CUP competition.<br>No League Table for Cup.<br>Knockout format - winner go next round.</div>`; }
-    else {
-      let j=currentDetails.standings;
-      if(!currentDetails.league_id) html+=`<p>League ID not found.</p>`;
-      else if(!j) html+=`<p>Loading...</p>`;
-      else if(!j.success) html+=`<div class="info-box">No standings yet for this league.<br><small>${j.message||""}</small></div>`;
-      else { let td=null; if(j.data&&j.data.standings&&j.data.standings.length>0&&j.data.standings[0].table) td=j.data.standings[0].table; else if(j.data&&j.data.table) td=j.data.table; else if(j.data&&Array.isArray(j.data)) td=j.data; if(!td) html+=`<div class="info-box">No standings yet for this league.</div>`; else { html+=`<table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>Pts</th></tr>`; td.forEach(r=>{ let tn=r.team?.name||r.team||"-"; let isP=(tn===homeName||tn===awayName); html+=`<tr class="${isP?'highlight':''}"><td>${r.rank??r.position}</td><td>${tn} ${isP?'●':''}</td><td>${r.played??"-"}</td><td>${r.won??"-"}</td><td>${r.drawn??"-"}</td><td>${r.lost??"-"}</td><td><b>${r.points??r.pts}</b></td></tr>`; }); html+=`</table>`; } }
-      let sc=currentDetails.scorers;
-      if(sc&&sc.success&&sc.data&&sc.data.scorers){ html+=`<div class="section-head">Top Scorers</div>`; sc.data.scorers.slice(0,5).forEach(s=>{ html+=`<div class="player">${s.player?.name||s.name||"-"} - ${s.goals??s.total??"-"} goals</div>`; }); }
-    }
-  }
-  if(tab==='h2h'){ if(d3&&d3.success&&d3.data&&d3.data.h2h_summary){ html+=`<div style="text-align:center"><b>${d3.data.h2h_summary.home_wins} Wins</b> - ${d3.data.h2h_summary.draws} Draws - <b>${d3.data.h2h_summary.away_wins} Wins</b></div>`; if(d3.data.h2h) d3.data.h2h.forEach(h=>{ html+=`<div class="event-row"><div class="event-time">${h.date}</div><div style="flex:1">${h.home.name} <b>${h.score}</b> ${h.away.name}</div></div>`; }); } else html+=`<div class="info-box">No H2H data<br><small>These two teams never play before, or API no get history.</small></div>`; }
+let cur={d1:null,d2:null,d3:null,standings:null,scorers:null,injuries:null,officials:null,fixtures:null,statsPro:null,tab:'summary',league_id:null,match_id:null,homeName:"",awayName:"",leagueName:"",homeId:"",awayId:""};
+let currentFilter='all', lastMatches=null, lastTableLeague=null, lastTableLabel=null, prevDate=null, prevFilter='all', prevScroll=0, _fromPop=false;
+let cacheM={}, cacheS={}, cacheD={}, cacheL={}, cacheH={};
+try{cacheM=JSON.parse(localStorage.getItem('lf_m')||'{}')}catch(e){} try{cacheS=JSON.parse(localStorage.getItem('lf_s')||'{}')}catch(e){}
+function saveM(){try{localStorage.setItem('lf_m',JSON.stringify(cacheM))}catch(e){}} function saveS(){try{localStorage.setItem('lf_s',JSON.stringify(cacheS))}catch(e){}}
+function isCup(n){ n=(n||"").toLowerCase(); return n.includes("cup")||n.includes("copa")||n.includes("pokal")||n.includes("kupa")||n.includes("coupe")||n.includes("coppa")||n.includes("taca")||n.includes("taça"); }
+function showTab(id){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); document.getElementById(id).classList.add('active');}
+function goBack(){ if(history.state && history.state.view!=='matches'){history.back();return;} let d=prevDate||document.getElementById('date').value; document.getElementById('date').value=d; currentFilter=prevFilter||'all'; applyFilterUI(currentFilter); let c=cacheM[d]; if(c && Date.now()-c.time<60000){renderMatches(c.j,true)} else loadMatches(); }
+window.addEventListener('popstate',e=>{ _fromPop=true; if(!e.state||e.state.view==='matches'){ let d=(e.state&&e.state.date)||prevDate||document.getElementById('date').value; document.getElementById('date').value=d; currentFilter=(e.state&&e.state.filter)||'all'; applyFilterUI(currentFilter); loadMatches(); } else if(e.state.view==='details') loadDetails(e.state.match_id,e.state.league_id,"",true); else if(e.state.view==='table') loadTable(e.state.league,e.state.label,true); _fromPop=false; });
+function refreshCurrent(){ if(document.getElementById('detailsTab').classList.contains('active')&&cur.match_id){ delete cacheD[cur.match_id]; loadDetails(cur.match_id,cur.league_id,cur.leagueName,true,true).then(()=>{ if(cur.tab!=='summary') showDetailTab(cur.tab,true); }); return; } if(document.getElementById('tableTab').classList.contains('active')&&lastTableLeague){ delete cacheS[lastTableLeague]; saveS(); loadTable(lastTableLeague,lastTableLabel,true,true); return; } loadMatches(true); }
+function onDatePick(){ currentFilter='all'; applyFilterUI('all'); loadMatches(); }
+function setDate(o){ let d=new Date(); d.setDate(d.getDate()+o); document.getElementById('date').value=d.toISOString().slice(0,10); currentFilter=o===-1?'finished':o===1?'upcoming':'all'; applyFilterUI(currentFilter); loadMatches(); }
+function setFilter(f){ currentFilter=f; applyFilterUI(f); if(lastMatches) renderMatches(lastMatches,true); }
+function applyFilterUI(f){ ['All','Live','Finished','Upcoming'].forEach((n,i)=>{}); document.getElementById('fAll').classList.toggle('active',f==='all'); document.getElementById('fLive').classList.toggle('active',f==='live'); document.getElementById('fFinished').classList.toggle('active',f==='finished'); document.getElementById('fUpcoming').classList.toggle('active',f==='upcoming'); }
+function isFin(m){let s=(m.status&&m.status.status||"").toLowerCase(); return s==="finished"||s==="full_time"||s==="full time"||s==="ft";}
+function isLive(m){return !!(m.status&&m.status.is_live);}
+function filterList(l){ if(currentFilter==='live') return l.filter(isLive); if(currentFilter==='finished') return l.filter(isFin); if(currentFilter==='upcoming') return l.filter(m=>!isLive(m)&&!isFin(m)); return l; }
+function logo(u){ return u?`<img class="logo" src="${u}" onerror="this.style.display='none'"> `:""; }
+function renderMatches(j,fromCache){ lastMatches=j; showTab('matchesTab'); let all=j.data.matches.filter(m=>m.home&&m.away); let shown=filterList(all); let groups={}; shown.forEach(m=>{ let key=(m.league.country||"World")+" • "+(m.league.name||"League"); if(!groups[key]) groups[key]=[]; groups[key].push(m); }); let html=`<p>Credits: ${j.credits_remaining} | ${j.data.date} | ${shown.length} of ${all.length} ${fromCache?'• Cached':''}</p>`; for(let k in groups){ let f=groups[k][0]; let lid=f.league.id||""; let cup=isCup(f.league.name)?" 🏆 Cup":""; html+=`<div class="group-head" onclick="loadTable('${lid}','${f.league.name} - ${f.league.country||""}')"><span>🌍 ${f.league.country||""}</span><span>${logo(f.league.logo)} ${f.league.name}${cup} → Table</span></div>`; groups[k].forEach(m=>{ let live=m.status&&m.status.is_live; let t=live?(m.status.display||"LIVE"):(m.kickoff||""); if(m.status&&m.status.status==="finished") t="FT"; let sc=(m.home.score==null||m.home.score==="")?"-":`${m.home.score} - ${m.away.score}`; html+=`<div class="card" onclick="loadDetails('${m.id}','${m.league.id||""}','${(m.league.name||"").replace(/'/g,"")}')"><div class="time ${live?'live':''}">${t}</div><div class="teams"><div class="team-row"><span>${logo(m.home.logo)} ${m.home.name}</span><span style="color:#aaa;cursor:pointer" onclick="event.stopPropagation(); loadTeam('${m.home.id}','${m.home.name.replace(/'/g,"")}')">Team ›</span></div><div class="team-row"><span>${logo(m.away.logo)} ${m.away.name}</span><span style="color:#aaa;cursor:pointer" onclick="event.stopPropagation(); loadTeam('${m.away.id}','${m.away.name.replace(/'/g,"")}')">Team ›</span></div></div><div class="score">${sc}</div></div>`; }); } if(shown.length===0) html+="<p>No matches.</p>"; document.getElementById('matches').innerHTML=html; }
+async function loadMatches(force){ let date=document.getElementById('date').value; if(!force && cacheM[date] && Date.now()-cacheM[date].time<60000){ renderMatches(cacheM[date].j,true); return; } showTab('matchesTab'); document.getElementById('matches').innerHTML="Loading..."; try{ let j=await fetch(`/api?type=matches&date=${date}`).then(r=>r.json()); if(!j.success){ document.getElementById('matches').innerHTML="Error: "+j.message; return; } cacheM[date]={j,time:Date.now()}; saveM(); renderMatches(j,false); }catch(e){ document.getElementById('matches').innerHTML="Error: "+e.message; } }
+async function loadTable(league,label,_noPush,force){ if(!_fromPop && !document.getElementById('tableTab').classList.contains('active')){ prevDate=document.getElementById('date').value; prevFilter=currentFilter; prevScroll=window.scrollY; } lastTableLeague=league; lastTableLabel=label; showTab('tableTab'); if(!_noPush) try{history.pushState({view:'table',league,label},'','#table')}catch(e){} if(isCup(label)){ document.getElementById('table').innerHTML=`<button onclick="goBack()">⬅ Back</button><h3>🏆 ${label}</h3><div class="info-box">🏆 Cup - No League Table<br>Knockout format</div>`; return; } let c=cacheS[league]; if(c && Date.now()-c.time<5*60*1000 && !force){ renderTable(c.j,label,true); return; } document.getElementById('table').innerHTML=`<button onclick="goBack()">⬅ Back</button><h3>🏆 ${label}</h3><p>Loading...</p>`; try{ let j=await fetch(`/api?type=standings&league_id=${league}`).then(r=>r.json()); if(!j.success){ document.getElementById('table').innerHTML=`<button onclick="goBack()">⬅ Back</button><div class="info-box">No standings yet<br>${j.message||""}</div>`; return; } cacheS[league]={j,time:Date.now()}; saveS(); renderTable(j,label,false); // preload fixtures + scorers
+  fetch(`/api?type=fixtures&league_id=${league}`).then(r=>r.json()).then(f=>{ if(f.success){ let html=document.getElementById('table').innerHTML; html+=`<div class="section-head">Fixtures - Next</div>`; (f.data.weeks||[]).slice(0,2).forEach(w=>{ w.matches.slice(0,5).forEach(m=>{ html+=`<div class="card" onclick="loadDetails('${m.id}','${league}','${label}')"><div class="time">${m.date||""} ${m.kickoff||""}</div><div class="teams"><div>${logo(m.home.logo)} ${m.home.name}</div><div>${logo(m.away.logo)} ${m.away.name}</div></div><div class="score">${m.home.score??"-"} - ${m.away.score??"-"}</div></div>`; }); }); document.getElementById('table').innerHTML=html; } }).catch(()=>{});
+  }catch(e){ document.getElementById('table').innerHTML="Error: "+e.message; } }
+function renderTable(j,label,fromCache){ let td=null; if(j.data&&j.data.standings&&j.data.standings[0]&&j.data.standings[0].table) td=j.data.standings[0].table; else if(j.data&&j.data.table) td=j.data.table; else if(Array.isArray(j.data)) td=j.data; if(!td){ document.getElementById('table').innerHTML=`<button onclick="goBack()">⬅ Back</button><div class="info-box">No standings yet</div>`; return; } let html=`<button onclick="goBack()">⬅ Back</button><h3>🏆 ${label}</h3>${fromCache?'<p style="color:#aaa;font-size:12px">Cached</p>':''}<table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Form</th><th>Pts</th></tr>`; td.forEach(r=>{ html+=`<tr style="cursor:pointer" onclick="loadTeam('${r.team.id}','${(r.team.name||"").replace(/'/g,"")}')"><td>${r.rank}</td><td>${logo(r.team.logo)} ${r.team.name} ${r.zone?`<span style="font-size:10px;color:${r.zone.color||"#aaa"}">● ${r.zone.name}</span>`:""}</td><td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td><td>${r.goals_for??"-"}</td><td>${r.goals_against??"-"}</td><td>${r.goal_diff??"-"}</td><td>${r.form||"-"}</td><td><b>${r.points}</b></td></tr>`; }); html+=`</table><p style="color:#aaa;font-size:12px">Tap team to see Squad + Matches</p>`; document.getElementById('table').innerHTML=html; }
+function showSearch(){ document.getElementById('searchBox').style.display='block'; showTab('matchesTab'); }
+function showLeagues(){ showTab('leaguesTab'); document.getElementById('leagues').innerHTML="Loading leagues..."; fetch(`/api?type=leagues`).then(r=>r.json()).then(j=>{ if(!j.success){ document.getElementById('leagues').innerHTML="Error: "+j.message; return; } let html=`<button onclick="goBack()">⬅ Back</button><h3>🏆 All Leagues - ${j.data.total_countries} Countries</h3>`; (j.data.data||[]).forEach(c=>{ html+=`<div class="section-head">${c.country}</div>`; c.leagues.forEach(l=>{ html+=`<div class="card" onclick="loadTable('${l.id}','${l.name} - ${c.country}')">${logo(l.logo)} <span style="flex:1">${l.name}</span><span>Table ›</span></div>`; }); }); document.getElementById('leagues').innerHTML=html; }); }
+async function doSearch(){ let q=document.getElementById('searchInput').value.trim(); if(!q) return; document.getElementById('searchRes').innerHTML="Searching..."; let [t,p]=await Promise.all([fetch(`/api?type=team_search&q=${encodeURIComponent(q)}`).then(r=>r.json()).catch(()=>({})), fetch(`/api?type=player_search&q=${encodeURIComponent(q)}`).then(r=>r.json()).catch(()=>({}))]); let html=""; if(t.success&&t.data.teams) t.data.teams.forEach(tm=>{ html+=`<div class="card" onclick="loadTeam('${tm.id}','${tm.name.replace(/'/g,"")}')">${logo(tm.logo)} <span style="flex:1">${tm.name} - ${tm.country||""}</span><span>Team ›</span></div>`; }); if(p.success&&p.data.players) p.data.players.forEach(pl=>{ html+=`<div class="card" onclick="loadPlayer('${pl.id}','${pl.name.replace(/'/g,"")}')"><img class="avatar" src="${pl.photo||""}" onerror="this.style.display='none'"> <span style="flex:1">${pl.name} - ${pl.country||""}</span><span>Player ›</span></div>`; }); if(!html) html="<p>No results</p>"; document.getElementById('searchRes').innerHTML=html; }
+async function loadTeam(teamId, teamName){ showTab('teamTab'); document.getElementById('teamDiv').innerHTML=`<button onclick="goBack()">⬅ Back</button><h3>${teamName}</h3><p>Loading squad + matches + standings...</p>`; try{ let [sq, mt, st]=await Promise.all([fetch(`/api?type=team_squad&team_id=${teamId}`).then(r=>r.json()).catch(()=>({})), fetch(`/api?type=team_matches&team_id=${teamId}`).then(r=>r.json()).catch(()=>({})), fetch(`/api?type=team_standings&team_id=${teamId}`).then(r=>r.json()).catch(()=>({}))]); let html=`<button onclick="goBack()">⬅ Back</button><h3>${logo(sq.data&&sq.data.team_logo)} ${teamName}</h3>`; if(st.success&&st.data.standings){ st.data.standings.forEach(s=>{ html+=`<div class="section-head">${s.league||"Standings"}</div><table><tr><th>#</th><th>Team</th><th>P</th><th>Pts</th></tr>`; (s.table||[]).forEach(r=>{ html+=`<tr class="${r.team.id===teamId?'highlight':''}"><td>${r.rank}</td><td>${logo(r.team.logo)} ${r.team.name}</td><td>${r.played}</td><td><b>${r.points}</b></td></tr>`; }); html+=`</table>`; }); } if(sq.success&&sq.data.squad){ html+=`<div class="section-head">Squad - ${sq.data.squad.length} Players (Tap for Profile)</div>`; sq.data.squad.forEach(pl=>{ html+=`<div class="player" onclick="loadPlayer('${pl.id}','${(pl.name||"").replace(/'/g,"")}')"><img class="avatar" src="${pl.image||""}" onerror="this.style.display='none'"> ${pl.number||""} ${pl.name} - ${pl.position||""} ${pl.age?`• ${pl.age} yrs`:""} ${pl.stats?`• ${pl.stats.goals??0} goals`:""}</div>`; }); if(sq.data.coaches) sq.data.coaches.forEach(c=>{ html+=`<div class="player">👔 Coach: ${c.name}</div>`; }); } if(mt.success&&mt.data.matches){ html+=`<div class="section-head">Matches</div>`; mt.data.matches.slice(0,20).forEach(m=>{ html+=`<div class="card" onclick="loadDetails('${m.id}','${m.league.id||""}','${(m.league.name||"").replace(/'/g,"")}')"><div class="time">${m.date||""}</div><div class="teams"><div>${logo(m.home.logo)} ${m.home.name}</div><div>${logo(m.away.logo)} ${m.away.name}</div></div><div class="score">${m.home.score??"-"} - ${m.away.score??"-"}</div></div>`; }); } document.getElementById('teamDiv').innerHTML=html; }catch(e){ document.getElementById('teamDiv').innerHTML="Error: "+e.message; } }
+async function loadPlayer(pid, pname){ showTab('playerTab'); document.getElementById('playerDiv').innerHTML=`<button onclick="goBack()">⬅ Back</button><h3>${pname}</h3><p>Loading profile...</p>`; try{ let [pl, pm]=await Promise.all([fetch(`/api?type=player&player_id=${pid}`).then(r=>r.json()).catch(()=>({})), fetch(`/api?type=player_matches&player_id=${pid}`).then(r=>r.json()).catch(()=>({}))]); if(!pl.success){ document.getElementById('playerDiv').innerHTML="Error: "+pl.message; return; } let d=pl.data; let html=`<button onclick="goBack()">⬅ Back</button><div style="text-align:center"><img src="${d.photo||""}" style="width:80px;height:80px;border-radius:50%;object-fit:cover" onerror="this.style.display='none'"><h3>${d.name}</h3><p>${d.position||""} • ${d.nationality||""} • ${d.birthdate||""}<br>${d.height||""} • ${d.weight||""} • ${d.foot||""} Foot • #${d.shirt_number??""}<br><b>Value: ${d.market_value||"-"}</b><br>Team: ${d.current_team?`<span style="cursor:pointer;color:#00c853" onclick="loadTeam('${d.current_team.id}','${d.current_team.name.replace(/'/g,"")}')">${d.current_team.name} ›</span>`:"-"}</p></div>`; if(d.clubs_career) d.clubs_career.forEach(c=>{ html+=`<div class="section-head">${c.team.name} Career</div>`; (c.seasons||[]).forEach(s=>{ (s.competitions||[]).forEach(comp=>{ html+=`<div class="player">${comp.league.name} ${s.name} - ${comp.appearances} apps, ${comp.goals} goals, ${comp.assists} assists</div>`; }); }); }); if(pm.success&&pm.data.competitions){ html+=`<div class="section-head">Recent Matches - ${pm.data.season||""} for ${pm.data.team_name||""}</div>`; pm.data.competitions.forEach(comp=>{ (comp.matches||[]).slice(0,10).forEach(m=>{ html+=`<div class="card" onclick="loadDetails('${m.id}','${comp.league.id||""}','${comp.league.name}')"><div class="time">${m.date||""}</div><div class="teams"><div>vs ${m.opponent.name} ${m.is_home?"(Home)":"(Away)"}</div><div>Goals: ${m.goals} Assists: ${m.assists} ${m.started?"• Started":""}</div></div><div class="score">${m.score}</div></div>`; }); }); } document.getElementById('playerDiv').innerHTML=html; }catch(e){ document.getElementById('playerDiv').innerHTML="Error: "+e.message; } }
+function iconFor(t){ t=(t||"").toLowerCase(); if(t.includes("goal")) return "⚽"; if(t.includes("yellow")) return "🟨"; if(t.includes("red")) return "🟥"; if(t.includes("sub")) return "🔄"; return "•"; }
+function parseNum(v){ if(v==null) return 0; let n=parseFloat(String(v).replace("%","")); return isNaN(n)?0:n; }
+async function showDetailTab(tab){ cur.tab=tab; if(tab==='lineups'&&!cacheL[cur.match_id]){ document.getElementById('details').innerHTML="Loading lineups..."; try{ cacheL[cur.match_id]=await fetch(`/api?type=lineups&match_id=${cur.match_id}`).then(r=>r.json()); }catch(e){ cacheL[cur.match_id]={success:false}; } } if(tab==='h2h'&&!cacheH[cur.match_id]){ document.getElementById('details').innerHTML="Loading H2H..."; try{ cacheH[cur.match_id]=await fetch(`/api?type=h2h&match_id=${cur.match_id}`).then(r=>r.json()); }catch(e){ cacheH[cur.match_id]={success:false}; } } if(tab==='standings'&&!cur.standings&&cur.league_id&&!isCup(cur.leagueName)){ document.getElementById('details').innerHTML="Loading standings..."; try{ if(cacheS[cur.league_id]&&Date.now()-cacheS[cur.league_id].time<5*60*1000) cur.standings=cacheS[cur.league_id].j; else { cur.standings=await fetch(`/api?type=standings&league_id=${cur.league_id}`).then(r=>r.json()); if(cur.standings.success){ cacheS[cur.league_id]={j:cur.standings,time:Date.now()}; saveS(); } } }catch(e){ cur.standings={success:false}; } } if(tab==='injuries'&&!cur.injuries){ document.getElementById('details').innerHTML="Loading injuries..."; try{ cur.injuries=await fetch(`/api?type=injuries&match_id=${cur.match_id}`).then(r=>r.json()); }catch(e){ cur.injuries={success:false}; } } if(tab==='officials'&&!cur.officials){ document.getElementById('details').innerHTML="Loading officials..."; try{ cur.officials=await fetch(`/api?type=officials&match_id=${cur.match_id}`).then(r=>r.json()); }catch(e){ cur.officials={success:false}; } } if(tab==='fixtures'&&!cur.fixtures&&cur.league_id){ document.getElementById('details').innerHTML="Loading fixtures..."; try{ cur.fixtures=await fetch(`/api?type=fixtures&league_id=${cur.league_id}`).then(r=>r.json()); }catch(e){ cur.fixtures={success:false}; } } if(tab==='pro'&&!cur.statsPro){ document.getElementById('details').innerHTML="Loading Pro Stats (xG)..."; try{ cur.statsPro=await fetch(`/api?type=stats_pro&match_id=${cur.match_id}`).then(r=>r.json()); }catch(e){ cur.statsPro={success:false}; } } renderDetails(); }
+function renderDetails(){ let d1=cur.d1; let h=(d1&&d1.data&&d1.data.header)||{}; let home=h.home||{}, away=h.away||{}; let homeName=cur.homeName||home.name||"Home", awayName=cur.awayName||away.name||"Away"; let hs=home.score??"", as=away.score??""; let evs=(d1&&d1.data&&d1.data.events)||[]; let isGoal=t=>{ t=(t||"").toLowerCase(); return t.includes("goal")&&!t.includes("missed"); }; let htH=0, htA=0; evs.forEach(e=>{ if(parseInt(e.time)<=45&&isGoal(e.type)){ let s=(e.side||"home").toLowerCase(); if((e.type||"").includes("own")) s=s==="home"?"away":"home"; if(s==="home") htH++; else htA++; } }); let curH=Number(hs||0), curA=Number(as||0); let shH=Math.max(0,curH-htH), shA=Math.max(0,curA-htA);
+  let html=`<button onclick="goBack()">⬅ Back</button><div style="text-align:center;color:#aaa;font-size:12px">${cur.leagueName} ${isCup(cur.leagueName)?"🏆 Cup":""}</div><div class="scoreboard"><div style="font-size:12px;color:#aaa">${d1.data.venue?d1.data.venue.name+" • "+(d1.data.venue.capacity||""):""} ${d1.data.referee?"• Ref: "+d1.data.referee:""} ${d1.data.tv_channels?"• TV: "+d1.data.tv_channels.join(", "):""}</div><div class="big">${logo(home.logo)} ${homeName}</div><div class="big">${hs} - ${as}</div><div class="big">${logo(away.logo)} ${awayName}</div><div style="margin-top:8px"><div class="score-line"><span>Full: </span><b>${curH} - ${curA}</b></div><div class="score-line"><span>1st Half: </span><b>${htH} - ${htA}</b></div><div class="score-line"><span>2nd Half: </span><b>${shH} - ${shA}</b></div>${d1.data.player_of_the_match?`<div class="score-line">⭐ POTM: ${d1.data.player_of_the_match.name} (${d1.data.player_of_the_match.rating})</div>`:""}</div></div>`;
+  html+=`<div class="detail-tabs"><span class="${cur.tab==='summary'?'active':''}" onclick="showDetailTab('summary')">Summary</span><span class="${cur.tab==='lineups'?'active':''}" onclick="showDetailTab('lineups')">Lineups</span><span class="${cur.tab==='stats'?'active':''}" onclick="showDetailTab('stats')">Stats</span><span class="${cur.tab==='pro'?'active':''}" onclick="showDetailTab('pro')">Pro xG</span><span class="${cur.tab==='standings'?'active':''}" onclick="showDetailTab('standings')">Standings</span><span class="${cur.tab==='h2h'?'active':''}" onclick="showDetailTab('h2h')">H2H</span><span class="${cur.tab==='injuries'?'active':''}" onclick="showDetailTab('injuries')">Injuries</span><span class="${cur.tab==='officials'?'active':''}" onclick="showDetailTab('officials')">Officials</span><span class="${cur.tab==='fixtures'?'active':''}" onclick="showDetailTab('fixtures')">Fixtures</span></div>`;
+  if(cur.tab==='summary'){ if(evs.length===0) html+=`<div class="info-box">No events yet</div>`; else { let sorted=[...evs].sort((a,b)=>parseInt(a.time)-parseInt(b.time)); let fh=sorted.filter(e=>parseInt(e.time)<=45), sh=sorted.filter(e=>parseInt(e.time)>45); let rl=list=>{ let o=""; list.forEach(e=>{ let side=(e.side||"home").toLowerCase(); let pl=(e.detail&&e.detail.player&&e.detail.player.name)||""; let assist=e.detail&&e.detail.assist?` <small>Assist: ${e.detail.assist.name}</small>`:""; let extra=""; if(e.detail&&e.detail.in_player) extra+=`<br><small>In: ${e.detail.in_player.name}</small>`; if(e.detail&&e.detail.out_player) extra+=`<br><small>Out: ${e.detail.out_player.name}</small>`; if(e.detail&&e.detail.is_penalty) extra+=` <small>(Penalty)</small>`; if(e.detail&&e.detail.is_second_yellow) extra+=` <small>(2nd Yellow)</small>`; o+=`<div class="event-row ${side==="away"?"away":"home"}"><div class="event-time">${e.time}'</div><div style="flex:1"><b>${iconFor(e.type)} ${e.type}</b><br>${pl}${assist}${extra} ${e.detail&&e.detail.score?`<br><small>Score: ${e.detail.score}</small>`:""}</div></div>`; }); return o; }; if(fh.length) html+=`<div class="half-head">1st Half: ${htH} - ${htA}</div>`+rl(fh); if(sh.length) html+=`<div class="half-head">2nd Half: ${shH} - ${shA}</div>`+rl(sh); html+=`<div class="half-head">Full Time: ${curH} - ${curA}</div>`; } }
+  if(cur.tab==='lineups'){ let d2=cacheL[cur.match_id]; let hasH=d2&&d2.data&&d2.data.home&&d2.data.home.starting&&d2.data.home.starting.length>0; let hasA=d2&&d2.data&&d2.data.away&&d2.data.away.starting&&d2.data.away.starting.length>0; if(d2&&d2.success&&d2.data&&(hasH||hasA)){ html+=`<p style="text-align:center">Formation: ${d2.data.formation?d2.data.formation.home+" - "+d2.data.formation.away:"-"} ${d2.data.is_projected?"(Projected)":""}</p><p style="text-align:center">Coach: ${d2.data.home.coach?d2.data.home.coach.name:"-"} vs ${d2.data.away.coach?d2.data.away.coach.name:"-"}</p>`; html+=`<div class="section-head">${homeName} - Starting XI</div>`; (d2.data.home.starting||[]).forEach(p=>{ html+=`<div class="player" onclick="loadPlayer('${p.id}','${p.name.replace(/'/g,"")}')"><img class="avatar" src="${p.image||""}" onerror="this.style.display='none'"> ${p.number||""} ${p.name} - ${p.position||""} ${p.rating?`• Rating ${p.rating}`:""}</div>`; }); html+=`<div class="section-head">${homeName} - Subs</div>`; (d2.data.home.subs||[]).forEach(p=>{ html+=`<div class="player" onclick="loadPlayer('${p.id}','${p.name.replace(/'/g,"")}')">${p.number||""} ${p.name} - ${p.position||""}</div>`; }); html+=`<div class="section-head">${awayName} - Starting XI</div>`; (d2.data.away.starting||[]).forEach(p=>{ html+=`<div class="player" onclick="loadPlayer('${p.id}','${p.name.replace(/'/g,"")}')"><img class="avatar" src="${p.image||""}" onerror="this.style.display='none'"> ${p.number||""} ${p.name} - ${p.position||""} ${p.rating?`• Rating ${p.rating}`:""}</div>`; }); html+=`<div class="section-head">${awayName} - Subs</div>`; (d2.data.away.subs||[]).forEach(p=>{ html+=`<div class="player" onclick="loadPlayer('${p.id}','${p.name.replace(/'/g,"")}')">${p.number||""} ${p.name} - ${p.position||""}</div>`; }); } else html+=`<div class="info-box">Lineups not available yet<br><small>Available ~1 hour before kickoff. Small leagues may have no lineups.</small></div>`; }
+  if(cur.tab==='stats'){ let stats=(d1.data.stats||[]); if(!stats.length) html+=`<div class="info-box">No stats yet</div>`; else stats.forEach(s=>{ let hv=parseNum(s.home), av=parseNum(s.away), tot=hv+av, hp=tot?Math.round(hv/tot*100):50; html+=`<div class="stat-row"><div class="stat-top"><span>${s.home}</span><span>${s.label}</span><span>${s.away}</span></div><div class="stat-bar"><div class="h" style="width:${hp}%"></div><div class="a" style="width:${100-hp}%"></div></div></div>`; }); }
+  if(cur.tab==='pro'){ let pr=cur.statsPro; if(!pr||!pr.success) html+=`<div class="info-box">Pro Stats not available<br><small>PRO endpoint - 5 credits, only top leagues / matches with advanced data.<br>${pr?pr.message||"":""}</small></div>`; else if(!pr.data.has_advanced_data) html+=`<div class="info-box">No advanced data for this match (0 credits charged)</div>`; else { html+=`<div class="section-head">xG - Expected Goals</div><div style="text-align:center"><b>${homeName} ${pr.data.xg.home_total}</b> - <b>${pr.data.xg.away_total} ${awayName}</b></div><div class="section-head">Shots Map</div>`; (pr.data.shots||[]).forEach(s=>{ html+=`<div class="player">${s.minute}' ${s.team} - ${s.outcome} - x:${s.start.x} y:${s.start.y}</div>`; }); html+=`<div class="section-head">Top Players</div>`; (pr.data.top_players||[]).forEach(tp=>{ (tp.players||[]).forEach(p=>{ html+=`<div class="player">${tp.stat}: ${p.player.name} (${p.team}) - ${p.total}</div>`; }); }); } }
+  if(cur.tab==='standings'){ if(isCup(cur.leagueName)) html+=`<div class="info-box">🏆 ${cur.leagueName}<br>Cup - No Table, Knockout</div>`; else { let j=cur.standings; if(!j) html+=`<p>Loading...</p>`; else if(!j.success) html+=`<div class="info-box">No standings<br>${j.message||""}</div>`; else { let td=null; if(j.data.standings&&j.data.standings[0]&&j.data.standings[0].table) td=j.data.standings[0].table; else if(j.data.table) td=j.data.table; if(td){ html+=`<table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>Pts</th></tr>`; td.forEach(r=>{ let isP=r.team.name===homeName||r.team.name===awayName; html+=`<tr class="${isP?'highlight':''}"><td>${r.rank}</td><td>${logo(r.team.logo)} ${r.team.name}</td><td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td><td><b>${r.points}</b></td></tr>`; }); html+=`</table>`; } if(j.data.live_standings&&j.data.live_standings.length>0){ html+=`<div class="section-head">🔴 LIVE Standings (with live scores)</div><table><tr><th>#</th><th>Team</th><th>Pts</th></tr>`; j.data.live_standings[0].table.forEach(r=>{ html+=`<tr><td>${r.rank}</td><td>${logo(r.team.logo)} ${r.team.name}</td><td><b>${r.points}</b></td></tr>`; }); html+=`</table>`; } } } }
+  if(cur.tab==='h2h'){ let d3=cacheH[cur.match_id]; let sum=d3&&d3.data&&d3.data.h2h_summary; let list=d3&&d3.data&&d3.data.h2h||[]; let hw=sum?sum.home_wins:null, aw=sum?sum.away_wins:null, dr=sum?sum.draws:0; if((hw==null||aw==null)&&list.length>0){ hw=0; aw=0; dr=0; list.forEach(h=>{ let parts=String(h.score||"").split("-"); let a=parseInt(parts[0]), b=parseInt(parts[1]); if(isNaN(a)||isNaN(b)) return; if(a===b) dr++; else if(h.home&&h.home.name===homeName){ if(a>b) hw++; else aw++; } else { if(a>b) aw++; else hw++; } }); } if(!list.length||hw==null){ html+=`<div class="info-box">No H2H data<br><small>${homeName} vs ${awayName} never played before in API history.</small></div>`; } else { html+=`<div style="text-align:center"><b>${homeName}: ${hw} Wins</b> - ${dr} Draws - <b>${awayName}: ${aw} Wins</b></div><div class="section-head">Head to Head</div>`; list.forEach(h=>{ html+=`<div class="event-row"><div class="event-time">${h.date}</div><div style="flex:1">${logo(h.home.logo)} ${h.home.name} <b>${h.score}</b> ${logo(h.away.logo)} ${h.away.name}</div></div>`; }); if(d3.data.home_form&&d3.data.home_form.length){ html+=`<div class="section-head">${homeName} Form (Last)</div>`; d3.data.home_form.slice(0,5).forEach(h=>{ html+=`<div class="event-row"><div class="event-time">${h.date}</div><div style="flex:1">${h.home.name} <b>${h.score}</b> ${h.away.name}</div></div>`; }); } if(d3.data.away_form&&d3.data.away_form.length){ html+=`<div class="section-head">${awayName} Form (Last)</div>`; d3.data.away_form.slice(0,5).forEach(h=>{ html+=`<div class="event-row"><div class="event-time">${h.date}</div><div style="flex:1">${h.home.name} <b>${h.score}</b> ${h.away.name}</div></div>`; }); } } }
+  if(cur.tab==='injuries'){ let inj=cur.injuries; if(!inj||!inj.success) html+=`<div class="info-box">No injuries data<br>${inj?inj.message||"":""}</div>`; else { let ih=(inj.data.injuries&&inj.data.injuries.home)||[], ia=(inj.data.injuries&&inj.data.injuries.away)||[]; if(!ih.length&&!ia.length) html+=`<div class="info-box">✅ No injuries / suspensions reported</div>`; else { html+=`<div class="section-head">${homeName} - Injured / Suspended</div>`; ih.forEach(p=>{ html+=`<div class="player" onclick="loadPlayer('${p.id}','${p.name.replace(/'/g,"")}')"><img class="avatar" src="${p.image||""}" onerror="this.style.display='none'"> ${p.name} - ${p.position||""} - <b>${p.status}</b> ${p.stats?`• ${p.stats.goals??0} goals, ${p.stats.assists??0} assists`:""}</div>`; }); html+=`<div class="section-head">${awayName} - Injured / Suspended</div>`; ia.forEach(p=>{ html+=`<div class="player" onclick="loadPlayer('${p.id}','${p.name.replace(/'/g,"")}')"><img class="avatar" src="${p.image||""}" onerror="this.style.display='none'"> ${p.name} - ${p.position||""} - <b>${p.status}</b></div>`; }); } } }
+  if(cur.tab==='officials'){ let off=cur.officials; if(!off||!off.success) html+=`<div class="info-box">No officials data</div>`; else { (off.data.officials||[]).forEach(o=>{ html+=`<div class="player" onclick="loadReferee('${o.id}','${o.name.replace(/'/g,"")}')">${o.name} - ${o.role} ${o.avg_yellow_cards!=null?`• Avg Yellow ${o.avg_yellow_cards} / Red ${o.avg_red_cards}`:""} ›</div>`; }); } }
+  if(cur.tab==='fixtures'){ let fx=cur.fixtures; if(!fx||!fx.success) html+=`<div class="info-box">No fixtures</div>`; else { (fx.data.weeks||[]).slice(0,3).forEach(w=>{ html+=`<div class="section-head">Week ${w.week}</div>`; w.matches.forEach(m=>{ html+=`<div class="card" onclick="loadDetails('${m.id}','${cur.league_id}','${cur.leagueName}')"><div class="time">${m.date} ${m.kickoff}</div><div class="teams"><div>${logo(m.home.logo)} ${m.home.name}</div><div>${logo(m.away.logo)} ${m.away.name}</div></div><div class="score">${m.home.score??"-"} - ${m.away.score??"-"}</div></div>`; }); }); } }
   document.getElementById('details').innerHTML=html;
 }
-async function loadDetails(match_id, league_id, leagueName, _noPush, force){
-  if(typeof leagueName==="boolean"){ force=_noPush; _noPush=leagueName; leagueName=""; }
-  if(!_fromPop && !_fromRefresh){ prevDate=document.getElementById('date').value; prevFilter=currentFilter; prevScroll=window.scrollY||0; }
-  showTab('detailsTab'); document.getElementById('details').innerHTML="Loading..."; currentDetails={d1:null,d2:null,d3:null,standings:null,scorers:null,tab:'summary',league_id:league_id||null,match_id:match_id,homeName:"",awayName:"",leagueName:leagueName||""};
-  if(!_fromPop && !_fromRefresh && !_noPush){ try{ history.pushState({view:'details', match_id:match_id, league_id:league_id}, '', '#match'); }catch(e){} }
-  if(!force && detailsCache[match_id]){
-    let d1=detailsCache[match_id]; let h=(d1&&d1.data&&d1.data.header)||{};
-    currentDetails={d1:d1,d2:lineupsCache[match_id]||null,d3:h2hCache[match_id]||null,standings:null,scorers:null,tab:'summary',league_id:league_id||null,match_id:match_id,homeName:(h.home&&h.home.name)||"",awayName:(h.away&&h.away.name)||"",leagueName:leagueName||(d1&&d1.data&&d1.data.league&&d1.data.league.name)||""};
-    if(!currentDetails.league_id && d1&&d1.data&&d1.data.league) currentDetails.league_id=d1.data.league.id||d1.data.league.league_id||null;
-    renderDetails(); saveState(); return;
-  }
-  try{ let d1=await fetch(`/api?type=details&match_id=${match_id}`).then(r=>r.json()); if(d1.credits_remaining!==undefined) lastCredits=d1.credits_remaining; detailsCache[match_id]=d1; let h=(d1&&d1.data&&d1.data.header)||{}; currentDetails={d1:d1,d2:null,d3:null,standings:null,scorers:null,tab:'summary',league_id:league_id||null,match_id:match_id,homeName:(h.home&&h.home.name)||"",awayName:(h.away&&h.away.name)||"",leagueName:leagueName||(d1&&d1.data&&d1.data.league&&d1.data.league.name)||""}; if(!currentDetails.league_id && d1&&d1.data&&d1.data.league) currentDetails.league_id=d1.data.league.id||d1.data.league.league_id||null; renderDetails(); saveState(); }catch(e){ document.getElementById('details').innerHTML="Error: "+e.message+`<br><button onclick="goBack()">⬅ Back</button>`; }
-}
-(function(){
-  let saved=null; try{ saved=JSON.parse(localStorage.getItem('lf_state')||'null'); }catch(e){}
-  let todayStr=new Date().toISOString().slice(0,10);
-  document.getElementById('date').value=todayStr;
-  try{ history.replaceState({view:'matches', date:todayStr, filter:'all'}, '', '#'); }catch(e){}
-  if(saved && saved.type==='details' && saved.match_id){
-    _fromPop=true; loadDetails(saved.match_id, saved.league_id, "", true).then(()=>{ _fromPop=false; if(saved.tab && saved.tab!=='summary') showDetailTab(saved.tab); });
-  } else if(saved && saved.type==='table' && saved.league){
-    _fromPop=true; loadTable(saved.league, saved.label, true); _fromPop=false;
-  } else {
-    loadMatches();
-  }
-})();
-setInterval(()=>{
-  if(document.getElementById('matchesTab').classList.contains('active') && currentFilter==='live'){ loadMatches(true); }
-}, 30000);
-</script>
-</body>
-</html>
+async function loadReferee(rid, rname){ showTab('playerTab'); document.getElementById('playerDiv').innerHTML=`<button onclick="goBack()">⬅ Back</button><h3>Referee ${rname}</h3><p>Loading...</p>`; try{ let j=await fetch(`/api?type=referee&referee_id=${rid}`).then(r=>r.json()); if(!j.success){ document.getElementById('playerDiv').innerHTML="Error: "+j.message; return; } let d=j.data; let html=`<button onclick="goBack()">⬅ Back</button><h3>👨‍⚖️ ${d.name}</h3><p>${d.nationality||""} • Born ${d.birthdate||""}</p><div class="section-head">Career Stats</div><p>Matches: ${d.career.matches_in_history}<br>Total Yellow: ${d.career.total_yellow_cards} (Avg ${d.career.avg_yellow_cards_per_match}/match)<br>Total Red: ${d.career.total_red_cards} (Avg ${d.career.avg_red_cards_per_match}/match)<br>Fouls: ${d.career.total_fouls} • Penalties: ${d.career.total_penalties_awarded}</p><div class="section-head">Recent Matches</div>`; (d.recent_matches||[]).forEach(m=>{ html+=`<div class="card"><div class="time">${m.date}</div><div class="teams"><div>${m.competition} - ${m.area}</div><div>Score ${m.score.home} - ${m.score.away}</div></div><div class="score">Y:${m.home_team.yellow_cards+m.away_team.yellow_cards} R:${m.home_team.red_cards+m.away_team.red_cards}</div></div>`; }); document.getElementById('playerDiv').innerHTML=html; }catch(e){ document.getElementById('playerDiv').innerHTML="Error: "+e.message; } }
+async function loadDetails(match_id, league_id, leagueName, _noPush, force){ if(typeof leagueName==="boolean"){ force=_noPush; _noPush=leagueName; leagueName=""; } if(!_fromPop){ prevDate=document.getElementById('date').value; prevFilter=currentFilter; prevScroll=window.scrollY; } showTab('detailsTab'); document.getElementById('details').innerHTML="Loading..."; cur={d1:null,d2:null,d3:null,standings:null,scorers:null,injuries:null,officials:null,fixtures:null,statsPro:null,tab:'summary',league_id:league_id||null,match_id,homeName:"",awayName:"",leagueName:leagueName||"",homeId:"",awayId:""}; if(!_noPush) try{history.pushState({view:'details',match_id,league_id},'','#match')}catch(e){} if(!force&&cacheD[match_id]){ let d1=cacheD[match_id]; let h=d1.data.header||{}; cur.d1=d1; cur.homeName=h.home.name||""; cur.awayName=h.away.name||""; cur.homeId=h.home.id||""; cur.awayId=h.away.id||""; cur.leagueName=leagueName||(d1.data.league&&d1.data.league.name)||""; if(!cur.league_id&&d1.data.league) cur.league_id=d1.data.league.id; renderDetails(); return; } try{ let d1=await fetch(`/api?type=details&match_id=${match_id}`).then(r=>r.json()); cacheD[match_id]=d1; cur.d1=d1; let h=d1.data.header||{}; cur.homeName=h.home.name||""; cur.awayName=h.away.name||""; cur.homeId=h.home.id||""; cur.awayId=h.away.id||""; cur.leagueName=leagueName||(d1.data.league&&d1.data.league.name)||""; if(!cur.league_id&&d1.data.league) cur.league_id=d1.data.league.id; renderDetails(); }catch(e){ document.getElementById('details').innerHTML="Error: "+e.message+`<br><button onclick="goBack()">⬅ Back</button>`; } }
+(function(){ let today=new Date().toISOString().slice(0,10); document.getElementById('date').value=today; try{history.replaceState({view:'matches',date:today,filter:'all'},'','#')}catch(e){} loadMatches(); })();
+setInterval(()=>{ if(document.getElementById('matchesTab').classList.contains('active')&&currentFilter==='live') loadMatches(true); },30000);
+</script></body></html>
