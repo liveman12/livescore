@@ -55,7 +55,7 @@ img.avatar{width:32px;height:32px;border-radius:50%;object-fit:cover;vertical-al
 <div id="playerTab" class="tab"><div id="playerDiv"></div></div>
 <script>
 let cur={d1:null,d2:null,d3:null,standings:null,scorers:null,injuries:null,officials:null,fixtures:null,statsPro:null,tab:'summary',league_id:null,match_id:null,homeName:"",awayName:"",leagueName:"",homeId:"",awayId:"",kickoff:""};
-let currentFilter='all', lastMatches=null, lastTableLeague=null, lastTableLabel=null, prevDate=null, prevFilter='all', prevScroll=0, _fromPop=false, lastTeamId=null, lastTeamName="", lastPlayerId=null, lastPlayerName="", lastRefId=null, lastRefName="";
+let currentFilter='all', lastMatches=null, lastTableLeague=null, lastTableLabel=null, prevDate=null, prevFilter='all', prevScroll=0, lastTeamId=null, lastTeamName="", lastPlayerId=null, lastPlayerName="", lastRefId=null, lastRefName="";
 let cacheM={}, cacheS={}, cacheD={}, cacheL={}, cacheH={};
 try{cacheM=JSON.parse(localStorage.getItem('lf_m')||'{}')}catch(e){} try{cacheS=JSON.parse(localStorage.getItem('lf_s')||'{}')}catch(e){}
 function saveM(){try{localStorage.setItem('lf_m',JSON.stringify(cacheM))}catch(e){}} function saveS(){try{localStorage.setItem('lf_s',JSON.stringify(cacheS))}catch(e){}}
@@ -79,17 +79,18 @@ function recoverLeagueId(){
   return null;
 }
 function showTab(id){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); document.getElementById(id).classList.add('active');}
-/* ===== BACK FIXED - ONLY backStack IS TRUTH =====
-Old bug: pushBack() did backStack + history.pushState, goBack() did pop + history.back().
-After 2 cycles history get duplicate, stack no match history, Back need 2 presses.
-New: goBack() only pop backStack. Phone Back: popstate push dummy again + pop backStack once. History never grow.
+/* ===== PHONE BACK + IN-APP BACK - ONE TRUTH =====
+Rule:
+1. Every navigation: pushBack() pushes BOTH backStack AND history.pushState(same view)
+2. goBack() (⬅ button) does ONLY history.back() - it does NOT restore directly
+3. popstate (Phone Back AND ⬅ Back) does ONLY: pop backStack once + restoreView(popped)
+So both buttons follow same road. 1 press = 1 step. No dummy #app entry.
 */
 let backStack=[], _fromStack=false;
 function getCurrentView(){
   if(document.getElementById('detailsTab').classList.contains('active') && cur.match_id) return {view:'details',match_id:cur.match_id,league_id:cur.league_id,leagueName:cur.leagueName,kickoff:cur.kickoff};
   if(document.getElementById('tableTab').classList.contains('active') && lastTableLeague) return {view:'table',league:lastTableLeague,label:lastTableLabel};
   if(document.getElementById('teamTab').classList.contains('active') && lastTeamId) return {view:'team',teamId:lastTeamId,teamName:lastTeamName};
-  // Referee check BEFORE player - both use playerTab
   if(document.getElementById('playerTab').classList.contains('active') && lastRefId) return {view:'referee',rid:lastRefId,rname:lastRefName};
   if(document.getElementById('playerTab').classList.contains('active') && lastPlayerId) return {view:'player',pid:lastPlayerId,pname:lastPlayerName};
   if(document.getElementById('leaguesTab').classList.contains('active')) return {view:'leagues'};
@@ -102,7 +103,7 @@ function pushBack(){
   if(last && JSON.stringify(last)===JSON.stringify(v)) return;
   backStack.push(v);
   if(backStack.length>50) backStack.shift();
-  // NO history.pushState here - stack only
+  try{history.pushState(v,'','#'+v.view)}catch(e){}
 }
 function restoreView(v){
   _fromStack=true;
@@ -123,13 +124,16 @@ function goBack(){
     document.getElementById('date').value=prevDate||document.getElementById('date').value;
     currentFilter=prevFilter||'all'; applyFilterUI(currentFilter); loadMatches(); return;
   }
-  let prev=backStack.pop();
-  restoreView(prev); // NO history.back() here - stack only
+  // Do NOT restore here. Let popstate restore, so ⬅ and Phone follow same road
+  try{history.back()}catch(e){
+    let prev=backStack.pop(); restoreView(prev);
+  }
 }
 window.addEventListener('popstate',e=>{
-  // Phone / browser Back: stay on page, pop stack once
-  try{history.pushState({view:'app'},'','#app')}catch(err){}
+  // This fires for BOTH ⬅ Back (via history.back) and Phone Back
+  // e.state is the view we pushed, but we trust backStack (same order)
   if(backStack.length===0){
+    // Already for Matches, or browser go back to site entry - show Matches
     document.getElementById('date').value=prevDate||document.getElementById('date').value;
     currentFilter=prevFilter||'all'; applyFilterUI(currentFilter); loadMatches(); return;
   }
@@ -250,6 +254,6 @@ async function loadDetails(match_id, league_id, leagueName, kickoffOrNoPush, _no
   if(!force&&cacheD[match_id]){ await finishLoad(cacheD[match_id]); return; }
   try{ let d1=await fetch(`/api?type=details&match_id=${match_id}`).then(r=>r.json()); await finishLoad(d1); }catch(e){ document.getElementById('details').innerHTML="Error: "+e.message+`<br><button onclick="goBack()">⬅ Back</button>`; }
 }
-(function(){ let today=new Date().toISOString().slice(0,10); document.getElementById('date').value=today; try{history.replaceState({view:'matches',date:today,filter:'all'},'','#')}catch(e){} try{history.pushState({view:'app'},'','#app')}catch(e){} loadMatches(); })();
+(function(){ let today=new Date().toISOString().slice(0,10); document.getElementById('date').value=today; try{history.replaceState({view:'matches',date:today,filter:'all'},'','#matches')}catch(e){} loadMatches(); })();
 setInterval(()=>{ if(document.getElementById('matchesTab').classList.contains('active')&&currentFilter==='live') loadMatches(true); },30000);
 </script></body></html>
