@@ -1,0 +1,2 @@
+/api/*
+  Cache-Control: public, max-age=60, stale-while-revalidate=60
