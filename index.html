@@ -84,7 +84,6 @@ let lineupsCache = {};
 let h2hCache = {};
 let standingsCache = {};
 try{ matchesCache = JSON.parse(localStorage.getItem('lf_cache_matches')||'{}'); }catch(e){ matchesCache={}; }
-// FIX: Persistent standings cache - table opens instantly even after refresh
 try{ standingsCache = JSON.parse(localStorage.getItem('lf_cache_standings')||'{}'); }catch(e){ standingsCache={}; }
 function saveMatchesCache(){ try{ localStorage.setItem('lf_cache_matches', JSON.stringify(matchesCache)); }catch(e){} }
 function saveStandingsCache(){ try{ localStorage.setItem('lf_cache_standings', JSON.stringify(standingsCache)); }catch(e){} }
@@ -142,8 +141,7 @@ function goBackManual(){
 }
 function goBack(){
   if(window.history.state && (window.history.state.view==='details' || window.history.state.view==='table' || window.history.state.view==='matches')){
-    history.back();
-    return;
+    history.back(); return;
   }
   goBackManual();
 }
@@ -238,7 +236,6 @@ function renderMatches(j, fromCache){
   if(shown.length===0) html+="<p>No "+currentFilter+" matches for this day.</p>";
   document.getElementById('matches').innerHTML=html;
   saveState();
-  // FIX: Pre-load tables in background so click opens instantly
   setTimeout(()=>{
     let ids=[...new Set(all.map(m=>m.league && (m.league.id||m.league.league_id)).filter(Boolean))].slice(0,4);
     ids.forEach(id=>{
@@ -257,7 +254,6 @@ async function loadMatches(force){
   showTab('matchesTab'); document.getElementById('matches').innerHTML = "Loading...";
   try{ let res = await fetch(`/api?type=matches&date=${date}`); let j = await res.json(); if(!j.success){ document.getElementById('matches').innerHTML = "Error: " + j.message; return; } matchesCache[date]={j:j, time:Date.now()}; saveMatchesCache(); renderMatches(j, false); }catch(e){ document.getElementById('matches').innerHTML="Error: "+e.message; }
 }
-// FIX: Instant table - show cached first, fetch in background
 async function loadTable(league, customLabel, _noPush, force){
   if(!_fromPop && !_fromRefresh && !document.getElementById('tableTab').classList.contains('active')){ prevDate=document.getElementById('date').value; prevFilter=currentFilter; prevScroll=window.scrollY||0; }
   lastTableLeague=league; lastTableLabel=customLabel;
