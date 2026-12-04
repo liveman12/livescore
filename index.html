@@ -74,7 +74,6 @@ img.avatar{width:32px;height:32px;border-radius:50%;object-fit:cover;vertical-al
 <div id="teamTab" class="tab"><div id="teamDiv"></div></div>
 <div id="playerTab" class="tab"><div id="playerDiv"></div></div>
 <script>
-/* ===== LAGOS DATE — FIXED ===== */
 function lagosDate(offsetDays){
   let parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
   let y=+parts.find(p=>p.type==='year').value, m=+parts.find(p=>p.type==='month').value-1, d=+parts.find(p=>p.type==='day').value;
@@ -129,51 +128,61 @@ async function loadReferee(rid, rname, _noPush){ if(!_noPush&&!_fromStack) pushN
 function iconFor(t){ t=(t||"").toLowerCase(); if(t.includes("own")) return "⚽ OG"; if(t.includes("goal")) return "⚽"; if(t.includes("yellow")) return "🟨"; if(t.includes("red")) return "🟥"; if(t.includes("sub")) return "🔄"; return "•"; }
 function shortName(full){ if(!full) return ""; let p=full.trim().split(/\s+/); if(p.length===1) return p[0]; return p[0][0]+". "+p[p.length-1]; }
 function formatFormation(f){ if(f==null||f==="") return ""; let s=String(f).replace(/-/g,""); if(s.length===3||s.length===4) return s.split("").join("-"); return String(f); }
-function formationRows(formation, players){ let gk=[], out=[]; players.forEach(p=>{ let pos=(p.position||"").toLowerCase(); if(pos.includes("goal")) gk.push(p); else out.push(p); }); if(!gk.length&&players.length){ gk=[players[0]]; out=players.slice(1); } let form=String(formation||"").replace(/[^0-9]/g,""); let counts=form.split("").map(Number).filter(n=>n>0); if(!counts.length||counts.reduce((a,b)=>a+b,0)!==out.length){ let def=out.filter(p=>(p.position||"").toLowerCase().includes("def")); let mid=out.filter(p=>(p.position||"").toLowerCase().includes("mid")); let fwd=out.filter(p=>(p.position||"").toLowerCase().includes("for")||(p.position||"").toLowerCase().includes("attack")||(p.position||"").toLowerCase().includes("wing")); let other=out.filter(p=>!def.includes(p)&&!mid.includes(p)&&!fwd.includes(p)); if(!def.length&&!mid.length&&!fwd.length){ let third=Math.ceil(out.length/3); counts=[third, third, out.length-third*2]; } else { return {gk:gk, rows:[def,mid,fwd,other].filter(r=>r.length)}; } } let rows=[]; let idx=0; counts.forEach(c=>{ rows.push(out.slice(idx, idx+c)); idx+=c; }); return {gk:gk, rows:rows}; }
+/* ===== FIXED FORMATION — 1 GK ONLY ===== */
+function formationRows(formation, players){
+  let gk=[], out=[];
+  players.forEach(p=>{
+    let pos=(p.position||"").toLowerCase();
+    if(pos.includes("goal") && gk.length===0) gk.push(p);
+    else out.push(p);
+  });
+  if(!gk.length && players.length){ gk=[players[0]]; out=players.slice(1).filter(p=>p!==players[0]); }
+  let form=String(formation||"442").replace(/[^0-9]/g,"");
+  let counts=form.split("").map(Number).filter(n=>n>0);
+  if(!counts.length) counts=[4,4,2];
+  let need=counts.reduce((a,b)=>a+b,0);
+  out=out.slice(0,need);
+  let rows=[]; let idx=0;
+  counts.forEach(c=>{ rows.push(out.slice(idx, idx+c)); idx+=c; });
+  return {gk:gk, rows:rows.filter(r=>r.length)};
+}
 function pitchPlayerHTML(p, isAway){ let img=p.image||p.photo||""; let pic=""; if(img){ pic=`<div class="pitch-img-wrap"><img class="pitch-img" src="${img}" onerror="this.parentElement.innerHTML='<div class=pitch-num-only>${p.number||'?'}<\/div>'"><div class="pitch-num">${p.number||""}</div></div>`; } else { pic=`<div class="pitch-num-only">${p.number||"?"}</div>`; } return `<div class="pitch-player ${isAway?'away':''}" onclick="loadPlayer('${p.id}','${(p.name||"").replace(/'/g,"")}')">${pic}<div class="pitch-name">${shortName(p.name)}</div><div class="pitch-pos">${p.position||""}</div></div>`; }
 function pitchTeamHTML(teamName, teamLogo, formation, players, isAway){ let r=formationRows(formation, players); let h=`<div class="pitch-team">${logo(teamLogo)} ${teamName} <span>• ${formatFormation(formation)||""}</span></div>`; if(isAway){ h+=`<div class="pitch-row">${r.rows[r.rows.length-1].map(p=>pitchPlayerHTML(p,true)).join("")}</div>`; for(let i=r.rows.length-2;i>=0;i--){ h+=`<div class="pitch-row">${r.rows[i].map(p=>pitchPlayerHTML(p,true)).join("")}</div>`; } h+=`<div class="pitch-row">${r.gk.map(p=>pitchPlayerHTML(p,true)).join("")}</div>`; } else { h+=`<div class="pitch-row">${r.gk.map(p=>pitchPlayerHTML(p,false)).join("")}</div>`; r.rows.forEach(row=>{ h+=`<div class="pitch-row">${row.map(p=>pitchPlayerHTML(p,false)).join("")}</div>`; }); } return h; }
 function subsHTML(teamName, subs){ let h=`<div class="section-head">${teamName} - Subs</div>`; (subs||[]).forEach(p=>{ h+=`<div class="player" onclick="loadPlayer('${p.id}','${(p.name||"").replace(/'/g,"")}')"><img class="avatar" src="${p.image||""}" onerror="this.style.display='none'"> ${p.number||""} ${p.name} - ${p.position||""}</div>`; }); if(!(subs||[]).length) h+=`<div class="player">No subs listed</div>`; return h; }
-/* ===== OFFICIAL LINEUP FOR ALL — RECONSTRUCT FROM EVENTS + SQUAD ===== */
+/* ===== OFFICIAL LINEUP FOR ALL — 1 GK FIXED ===== */
 function buildOfficialXI(squad, events, side){
   if(!squad||!squad.length) return null;
-  let subIn=new Set(), subOut=new Set(), eventPlayers=new Map();
+  let subIn=new Set(), eventPlayers=new Map();
   (events||[]).forEach(e=>{
     if((e.side||"home").toLowerCase()!==side) return;
     let t=String(e.type||"").toLowerCase();
     if(t.includes("sub")){
       if(e.detail&&e.detail.in_player&&e.detail.in_player.id) subIn.add(String(e.detail.in_player.id));
-      if(e.detail&&e.detail.out_player&&e.detail.out_player.id) subOut.add(String(e.detail.out_player.id));
+      if(e.detail&&e.detail.out_player&&e.detail.out_player.id) eventPlayers.set(String(e.detail.out_player.id), e.detail.out_player);
       if(e.detail&&e.detail.in_player) eventPlayers.set(String(e.detail.in_player.id), e.detail.in_player);
-      if(e.detail&&e.detail.out_player) eventPlayers.set(String(e.detail.out_player.id), e.detail.out_player);
     } else {
       if(e.detail&&e.detail.player&&e.detail.player.id) eventPlayers.set(String(e.detail.player.id), e.detail.player);
       if(e.detail&&e.detail.assist&&e.detail.assist.id) eventPlayers.set(String(e.detail.assist.id), e.detail.assist);
     }
   });
   let byId=new Map(squad.map(p=>[String(p.id),p]));
-  let starters=[];
-  let used=new Set();
-  // 1) Players we KNOW started: scored / card / assist / subbed OUT, and NOT subbed IN
+  let gkCandidates=squad.filter(p=>(p.position||"").toLowerCase().includes("goal")&&!subIn.has(String(p.id)));
+  let gkPick=gkCandidates.find(p=>eventPlayers.has(String(p.id))&&!subIn.has(String(p.id)))||gkCandidates[0];
+  let starters=[], used=new Set();
+  if(gkPick){ starters.push(gkPick); used.add(String(gkPick.id)); }
   eventPlayers.forEach((pl,id)=>{
-    if(subIn.has(id)) return;
+    if(subIn.has(id)||used.has(id)) return;
     let full=byId.get(id);
-    if(full&&!used.has(id)){ used.add(id); starters.push(full); }
-    else if(!full){
-      let fake={id:pl.id,name:pl.name,image:pl.image||"",number:"",position:"Midfielder"};
-      starters.push(fake); used.add(id);
-    }
+    if(!full) return;
+    if((full.position||"").toLowerCase().includes("goal")) return;
+    starters.push(full); used.add(id);
   });
-  // 2) Fill to 11 by position: GK -> DEF -> MID -> FWD, skip sub-ins
-  let gk=squad.filter(p=>(p.position||"").toLowerCase().includes("goal")&&!subIn.has(String(p.id))&&!used.has(String(p.id)));
   let def=squad.filter(p=>(p.position||"").toLowerCase().includes("def")&&!subIn.has(String(p.id))&&!used.has(String(p.id)));
   let mid=squad.filter(p=>(p.position||"").toLowerCase().includes("mid")&&!subIn.has(String(p.id))&&!used.has(String(p.id)));
   let fwd=squad.filter(p=>((p.position||"").toLowerCase().includes("for")||(p.position||"").toLowerCase().includes("attack")||(p.position||"").toLowerCase().includes("wing"))&&!subIn.has(String(p.id))&&!used.has(String(p.id)));
-  let ordered=[...gk,...def,...mid,...fwd,...squad.filter(p=>!used.has(String(p.id))&&!subIn.has(String(p.id)))];
+  let ordered=[...def,...mid,...fwd,...squad.filter(p=>!used.has(String(p.id))&&!subIn.has(String(p.id))&&!(p.position||"").toLowerCase().includes("goal"))];
   for(let p of ordered){ if(starters.length>=11) break; if(!used.has(String(p.id))){ used.add(String(p.id)); starters.push(p); } }
-  // If still <11 (small squad), allow sub-ins as fill
-  if(starters.length<11){ for(let p of squad){ if(starters.length>=11) break; if(!used.has(String(p.id))){ used.add(String(p.id)); starters.push(p); } } }
   let subs=squad.filter(p=>!used.has(String(p.id)));
-  // Sort starters GK first for pitch
   let rank=p=>{ let s=(p.position||"").toLowerCase(); if(s.includes("goal")) return 0; if(s.includes("def")) return 1; if(s.includes("mid")) return 2; return 3; };
   starters.sort((a,b)=>rank(a)-rank(b));
   return {starting:starters.slice(0,11), subs:subs, formation:442, coach:null};
