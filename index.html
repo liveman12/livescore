@@ -80,17 +80,19 @@ img.flag-img{width:22px;height:15px;object-fit:cover;vertical-align:middle;borde
 <div id="teamTab" class="tab"><div id="teamDiv"></div></div>
 <div id="playerTab" class="tab"><div id="playerDiv"></div></div>
 <script>
-// BUILT FROM DOCS ONLY
+// FROM DOCS ONLY - https://live-football-api.com/api/v1
 // /matches: {id,league:{id,name,country},week,kickoff,status:{status,display,is_live,state},home:{id,name,logo,score},away:{...},halftime,penalty,tv_broadcast}
-// /live_match_details: {header:{home,away,status},events:[{time,type,side,detail:{player,assist,score,is_penalty,is_second_yellow}}],stats:[{type,label,home,away}],venue,referee,tv_channels,player_of_the_match}
-// /lineups: {home:{starting:[{id,name,image,number,position,rating}],subs,coach},away:{...},formation:{home,away},is_projected}
-// /h2h: {home_form,away_form,h2h,h2h_summary}
-// /league_standings: {standings:[{title,table:[{rank,team,played,won,drawn,lost,goals_for,goals_against,goal_diff,points,form,zone}]}],live_standings,home_standings,away_standings} - supports multiple groups. Numeric fields are JSON numbers.
-// /league_fixtures: {weeks:[{week,matches:[{id,league,round,date,kickoff,status,home,away,halftime,penalty}]}]}
-// /team_squad: {squad:[{id,name,image,number,position,age,country,stats,yellow_cards,red_cards}],coaches}
-// /team_standings: {standings:[{league,table:[...]}]} - fallback when league_standings empty (group competitions)
-// /player: {name,first_name,last_name,photo,position,nationality,birthdate,height,weight,foot,shirt_number,market_value,current_team,clubs_career,internationals_career}
+// /live_match_details: {header,events:[{time,type,side,detail:{player,assist,score,is_penalty,is_second_yellow}}],stats:[{type,label,home,away}],venue,referee,tv_channels,player_of_the_match}
+// events[].type = goal, own_goal, yellow_card, red_card, substitution (lowercase snake_case)
+// /match_stats_pro: {has_advanced_data,xg:{home_total,away_total,home_timeline,away_timeline},shots:[{minute,team,half,jersey,outcome,start,end}],momentum,attacking_zones,action_areas,top_players,key_events} - 5cr only if has_advanced_data, else 0cr
+// /lineups: {home:{starting:[{id,name,image,number,position,rating}],subs,coach},away:{...},formation:{home,away},is_projected} - ~1h before kickoff
+// /h2h: {home_form,away_form,h2h,h2h_summary:{home_wins,away_wins,draws}}
+// /injuries: {injuries:{home:[{id,name,image,position,status,stats}],away:[...]}}
 // /officials: {officials:[{id,name,role,avg_yellow_cards,avg_red_cards}]} /referee: {name,nationality,birthdate,career,recent_matches}
+// /leagues: {data:[{country,leagues:[{id,name,logo}]}]} /league_standings: {standings:[{title,table:[{rank,team,played,won,drawn,lost,goals_for,goals_against,goal_diff,points,form,zone}]}],live_standings,home_standings,away_standings} - supports multiple groups, numeric fields are numbers
+// /league_fixtures: {weeks:[{week,matches:[{id,league,round,date,kickoff,status,home,away,halftime,penalty}]}]}
+// /team_matches: {matches:[{id,date,league,status,home,away}]} /team_squad: {squad:[{id,name,image,number,position,age,country,stats,yellow_cards,red_cards}],coaches} /team_standings: {standings:[{league,table}]}
+// /player: {photo,position,nationality,birthdate,height,weight,foot,shirt_number,market_value,current_team,clubs_career,internationals_career} /player_matches: {competitions:[{league,matches:[{id,date,is_home,opponent,score,goals,assists,started}]}]}
 function lagosDate(o){let p=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());let y=+p.find(x=>x.type==='year').value,m=+p.find(x=>x.type==='month').value-1,d=+p.find(x=>x.type==='day').value;let dt=new Date(y,m,d);dt.setDate(dt.getDate()+(o||0));return dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,'0')+"-"+String(dt.getDate()).padStart(2,'0');}
 function lagosToday(){return lagosDate(0);}
 function countryFlag(c){let n=(c||"").toLowerCase().trim();let code={"england":"gb-eng","scotland":"gb-sct","wales":"gb-wls","northern ireland":"gb-nir","united kingdom":"gb","uk":"gb","great britain":"gb","spain":"es","germany":"de","france":"fr","italy":"it","netherlands":"nl","portugal":"pt","turkey":"tr","turkiye":"tr","belgium":"be","ireland":"ie","austria":"at","switzerland":"ch","greece":"gr","croatia":"hr","serbia":"rs","bosnia":"ba","bosnia and herzegovina":"ba","bulgaria":"bg","romania":"ro","hungary":"hu","poland":"pl","czech republic":"cz","czechia":"cz","slovakia":"sk","slovenia":"si","ukraine":"ua","russia":"ru","denmark":"dk","sweden":"se","norway":"no","finland":"fi","iceland":"is","estonia":"ee","latvia":"lv","lithuania":"lt","albania":"al","north macedonia":"mk","montenegro":"me","cyprus":"cy","malta":"mt","georgia":"ge","armenia":"am","azerbaijan":"az","kazakhstan":"kz","uzbekistan":"uz","israel":"il","jordan":"jo","lebanon":"lb","syria":"sy","iraq":"iq","iran":"ir","saudi arabia":"sa","united arab emirates":"ae","uae":"ae","qatar":"qa","kuwait":"kw","bahrain":"bh","oman":"om","egypt":"eg","morocco":"ma","algeria":"dz","tunisia":"tn","libya":"ly","nigeria":"ng","ghana":"gh","kenya":"ke","south africa":"za","ethiopia":"et","cameroon":"cm","senegal":"sn","ivory coast":"ci","angola":"ao","zambia":"zm","zimbabwe":"zw","usa":"us","united states":"us","mexico":"mx","canada":"ca","brazil":"br","argentina":"ar","chile":"cl","colombia":"co","peru":"pe","venezuela":"ve","ecuador":"ec","bolivia":"bo","paraguay":"py","uruguay":"uy","costa rica":"cr","panama":"pa","india":"in","pakistan":"pk","bangladesh":"bd","thailand":"th","vietnam":"vn","indonesia":"id","malaysia":"my","singapore":"sg","philippines":"ph","china":"cn","japan":"jp","south korea":"kr","korea republic":"kr","australia":"au","new zealand":"nz","europe":"eu","world":"un","uefa":"eu","asia":"un"};let cc=code[n];if(!cc)return "🌍";return `<img class="flag-img" src="https://flagcdn.com/w40/${cc}.png" onerror="this.outerHTML='🌍'">`;}
@@ -105,7 +107,6 @@ async function fetchJSON(url){if(inflight[url])return inflight[url];let p=(async
 function isFresh(entry,mins){return entry&&entry.j&&entry.time&&(Date.now()-entry.time<mins*60000);}
 function addHour(t){if(!t)return t;let m=String(t).match(/(\d{1,2}):(\d{2})/);if(!m)return t;let h=(parseInt(m[1])+1)%24;return String(t).replace(m[0],String(h).padStart(2,'0')+":"+m[2]);}
 function fixLeagueName(c,n){if((c||"").toLowerCase()==="portugal"&&((n||"").toLowerCase().includes("premier")||(n||"").toLowerCase().includes("primeira")))return "Liga Portugal";return n;}
-// DOCS: No endpoint says "cup = no standings". Champions League / AFC Champions League Two have groups, so NEVER block standings by name.
 function isCup(n){n=(n||"").toLowerCase();return n.includes("cup")||n.includes("copa")||n.includes("pokal")||n.includes("kupa")||n.includes("coupe")||n.includes("coppa")||n.includes("taca")||n.includes("taça");}
 function isUEFAChampions(m){let n=(m.league.name||"").toLowerCase();let c=(m.league.country||"").toLowerCase();if(!n.includes("champions")||n.includes("championship"))return false;if(n.includes("uefa"))return true;if(n.trim()==="champions league"&&(c==="europe"||c==="world"||c===""||c==="uefa"))return true;return false;}
 function isUEFAEuropa(m){let n=(m.league.name||"").toLowerCase();let c=(m.league.country||"").toLowerCase();if(!n.includes("europa")||n.includes("conference"))return false;if(n.includes("uefa"))return true;if(n.trim()==="europa league"&&(c==="europe"||c==="world"||c===""||c==="uefa"))return true;return false;}
@@ -136,7 +137,6 @@ async function loadMatches(force){let date=document.getElementById('date').value
 function normalizeLeagues(j){if(!j)return [];if(j.data&&Array.isArray(j.data.data))return j.data.data;if(j.data&&Array.isArray(j.data.countries))return j.data.countries;if(j.data&&Array.isArray(j.data.leagues))return [{country:"World",leagues:j.data.leagues}];if(Array.isArray(j.data))return j.data;if(Array.isArray(j))return j;if(j.data&&typeof j.data==="object"){return Object.keys(j.data).map(k=>({country:k,leagues:j.data[k]}));}return [];}
 function renderLeagues(j){cacheLeagues=j;let raw=normalizeLeagues(j);if(raw.length&&!raw[0].leagues&&raw[0].name){let map={};raw.forEach(l=>{let c=l.country||l.area||"World";if(!map[c])map[c]=[];map[c].push(l);});raw=Object.keys(map).map(c=>({country:c,leagues:map[c]}));}let totalCountries=raw.length;let totalLeagues=raw.reduce((a,c)=>a+(c.leagues||[]).length,0);let q=(leagueSearch||"").toLowerCase().trim();let html=`<div class="pad"><button onclick="goBack()">⬅ Back</button><h3>🏆 All Leagues</h3><p style="color:#aaa;font-size:13px;margin:4px 0">${totalCountries} Countries • ${totalLeagues} Leagues</p><input placeholder="Search country or league..." value="${leagueSearch.replace(/"/g,"")}" oninput="leagueSearch=this.value;renderLeagues(cacheLeagues)" style="width:100%;margin:5px 0"></div>`;let top=["England","Spain","Germany","France","Italy","Netherlands","Portugal","Europe"];html+=`<div style="display:flex;gap:6px;overflow-x:auto;padding:0 10px 6px;white-space:nowrap">`+top.map(c=>`<button style="flex:0 0 auto;background:#1a1a1a" onclick="leagueSearch='${c}';renderLeagues(cacheLeagues)">${countryFlag(c)} ${c}</button>`).join("")+`<button style="flex:0 0 auto;background:#1a1a1a" onclick="leagueSearch='';renderLeagues(cacheLeagues)">✖ Clear</button></div>`;let sorted=[...raw].sort((a,b)=>{let pa=top.includes(a.country)?top.indexOf(a.country):99,pb=top.includes(b.country)?top.indexOf(b.country):99;if(pa!==pb)return pa-pb;return (a.country||"").localeCompare(b.country||"");});let shownAny=false;sorted.forEach(c=>{let country=c.country||"World";let leagues=(c.leagues||[]).map(l=>({...l,country:l.country||country}));let filtered=leagues;if(q){filtered=leagues.filter(l=>country.toLowerCase().includes(q)||(l.name||"").toLowerCase().includes(q));if(!filtered.length)return;}shownAny=true;html+=`<div class="country-head">${countryFlag(country)} ${country.toUpperCase()} — ${filtered.length} league${filtered.length!==1?'s':''}</div>`;filtered.sort((a,b)=>{let na=(a.name||"").toLowerCase(),nb=(b.name||"").toLowerCase();let score=x=>{if(x.includes("premier league")||x.includes("la liga")||x.includes("bundesliga")||x.includes("serie a")||x.includes("ligue 1")||x.includes("eredivisie")||x.includes("champions league"))return 0;if(isCup(x))return 2;return 1;};if(score(na)!==score(nb))return score(na)-score(nb);return na.localeCompare(nb);});filtered.forEach(l=>{let disp=fixLeagueName(country,l.name);html+=`<div class="card" onclick="loadTable('${l.id}','${(disp||"").replace(/'/g,"")} - ${country}')">${logo(l.logo,disp)} <span style="flex:1">${disp} ${isCup(l.name)?"🏆":""}</span><span style="color:#aaa;font-size:12px">${countryFlag(country)}</span><span>Table ›</span></div>`;});});if(!shownAny)html+=`<div class="info-box">No league match "${leagueSearch}"<br><button onclick="leagueSearch='';renderLeagues(cacheLeagues)">Show All</button></div>`;document.getElementById('leagues').innerHTML=html;}
 async function showLeagues(_noPush){if(!_noPush&&!_fromStack)pushNav({view:'leagues'});showTab('leaguesTab');if(cacheLeagues){renderLeagues(cacheLeagues);return;}document.getElementById('leagues').innerHTML=`<div class="pad"><button onclick="goBack()">⬅ Back</button><h3>🏆 All Leagues</h3></div><div class="skel"></div><div class="skel"></div>`;try{let j=await fetchJSON(`/api?type=leagues`);if(!j.success){document.getElementById('leagues').innerHTML=`<div class="pad"><button onclick="goBack()">⬅ Back</button><div class="info-box">Error: ${j.message}</div></div>`;return;}renderLeagues(j);}catch(e){document.getElementById('leagues').innerHTML="Error: "+e.message;}}
-// DOCS: table rows numeric fields are JSON numbers now, but handle string too
 function tableHTMLForGroup(g,title){let td=g.table||g||[];if(!Array.isArray(td)||!td.length)return "";let h=`<div class="section-head">${title||g.title||"Standings"}</div><table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Form</th><th>Pts</th></tr>`;td.forEach(r=>{h+=`<tr style="cursor:pointer" onclick="loadTeam('${r.team.id}','${(r.team.name||"").replace(/'/g,"")}')"><td>${r.rank}</td><td>${logo(r.team.logo,r.team.name)} ${r.team.name} ${r.zone?`<span style="font-size:10px;color:${r.zone.color||"#aaa"}">● ${r.zone.name}</span>`:""}</td><td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td><td>${r.goals_for??"-"}</td><td>${r.goals_against??"-"}</td><td>${r.goal_diff??"-"}</td><td>${r.form||"-"}</td><td><b>${r.points}</b></td></tr>`;});h+=`</table>`;return h;}
 function standingsGroupsFrom(j){let d=(j&&j.data)||{};let groups=d.standings||[];if(!Array.isArray(groups)||!groups.length){if(Array.isArray(d.table))groups=[{title:"Standings",table:d.table}];}return groups.filter(g=>g&&Array.isArray(g.table)&&g.table.length);}
 async function loadTable(league,label,_noPush,force){
@@ -148,7 +148,6 @@ async function loadTable(league,label,_noPush,force){
   try{
     let j=await fetchJSON(`/api?type=standings&league_id=${league}`);
     if(j.success&&standingsGroupsFrom(j).length){memTables[league]={j,time:Date.now()};saveSaver();renderTable(j,label);showUpdating(false);return;}
-    // DOCS FALLBACK: league_standings empty (e.g. knockout cup) -> show fixtures, not fake "No standings"
     let fx=await fetchJSON(`/api?type=fixtures&league_id=${league}`).catch(()=>({}));
     if(!cached)document.getElementById('table').innerHTML=`<div class="pad"><button onclick="goBack()">⬅ Back</button><h3>${countryFlag(label.split(" - ").pop())} ${label}</h3>${j.success&&j.data&&j.data.season?`<p style="color:#aaa;font-size:12px">Season: ${j.data.season}</p>`:""}<div class="info-box">🏆 Knockout / No league table for this competition<br><small>Showing fixtures instead — per docs, standings only exist for league / group competitions</small></div><div id="tableFixtures2"></div></div>`;
     if(fx.success){let el=document.getElementById('tableFixtures2');if(el){let h2=`<div class="section-head">Fixtures</div>`;(fx.data.weeks||[]).slice(0,3).forEach(w=>{w.matches.slice(0,10).forEach(m=>{let sc2=isNotStartedMatch(m.status,m.home.score,m.away.score)?"-":`${m.home.score??"-"} - ${m.away.score??"-"}`;h2+=`<div class="match-card" onclick="loadDetails('${m.id}','${league}','${(label||"").replace(/'/g,"")}','${(m.kickoff||"")}')"><div class="time-pill">${m.date||""} ${addHour(m.kickoff||"")}</div><div class="teams"><div class="team-row">${logo(m.home.logo,m.home.name)} ${m.home.name}</div><div class="team-row">${logo(m.away.logo,m.away.name)} ${m.away.name}</div></div><div class="score-box"><b>${sc2}</b></div></div>`;});});el.innerHTML=h2;}}
@@ -214,14 +213,28 @@ async function loadLineupSquad(){
     memSquadXI[cur.match_id]=out; el.innerHTML=out;
   }catch(e){el.innerHTML=`<div class="info-box">Error: ${e.message}</div>`;}
 }
+// DOCS: stats can be [] for low leagues -> derive from events[]
 function statsHTML(){
   let stats=(cur.d1&&cur.d1.data&&cur.d1.data.stats)||[];
-  if(!stats.length)return `<div class="info-box">No stats yet — stats go show after kickoff</div>`;
-  let h=`<div class="section-head">📊 Match Stats</div>`;
-  stats.forEach(s=>{
-    let hv=parseFloat(String(s.home).replace("%","").replace(",","."))||0, av=parseFloat(String(s.away).replace("%","").replace(",","."))||0, tot=hv+av, hp=tot?Math.round(hv/tot*100):50;
-    h+=`<div class="stat-row"><div class="stat-top"><span>${s.home}</span><span>${s.label||s.type}</span><span>${s.away}</span></div><div class="stat-bar"><div class="h" style="width:${hp}%"></div><div class="a" style="width:${100-hp}%"></div></div></div>`;
-  });
+  if(stats.length){
+    let h=`<div class="section-head">📊 Match Stats</div>`;
+    stats.forEach(s=>{
+      let hv=parseFloat(String(s.home).replace("%","").replace(",","."))||0, av=parseFloat(String(s.away).replace("%","").replace(",","."))||0, tot=hv+av, hp=tot?Math.round(hv/tot*100):50;
+      h+=`<div class="stat-row"><div class="stat-top"><span>${s.home}</span><span>${s.label||s.type}</span><span>${s.away}</span></div><div class="stat-bar"><div class="h" style="width:${hp}%"></div><div class="a" style="width:${100-hp}%"></div></div></div>`;
+    });
+    return h;
+  }
+  let evs=(cur.d1&&cur.d1.data&&cur.d1.data.events)||[];
+  if(!evs.length) return `<div class="info-box">No stats yet — API no give stats for this league<br><small>Events sef empty</small></div>`;
+  let count=(type,side)=>evs.filter(e=>{
+    let t=String(e.type||"").toLowerCase(); let s=(e.side||"home").toLowerCase();
+    if(t.includes("own")&&type==="goal") s=s==="home"?"away":"home";
+    return s===side && ((type==="goal"&&t.includes("goal"))||(type==="yellow"&&t.includes("yellow"))||(type==="red"&&t.includes("red"))||(type==="sub"&&t.includes("sub")));
+  }).length;
+  let rows=[["⚽ Goals",count("goal","home"),count("goal","away")],["🟨 Yellow Cards",count("yellow","home"),count("yellow","away")],["🟥 Red Cards",count("red","home"),count("red","away")],["🔄 Substitutions",count("sub","home"),count("sub","away")]];
+  let h=`<div class="section-head">📊 Match Stats (From Events)</div><p style="text-align:center;color:#aaa;font-size:12px">API no give live stats (Possession/Shots) for this league — these na real counts from events[]</p>`;
+  rows.forEach(r=>{let hv=r[1],av=r[2],tot=hv+av,hp=tot?Math.round(hv/tot*100):50;h+=`<div class="stat-row"><div class="stat-top"><span>${hv}</span><span>${r[0]}</span><span>${av}</span></div><div class="stat-bar"><div class="h" style="width:${hp}%"></div><div class="a" style="width:${100-hp}%"></div></div></div>`;});
+  h+=`<div style="text-align:center;margin:10px"><button onclick="showDetailTab('pro')">Try Pro xG / Advanced (5cr only if data dey)</button><br><small>Per docs: 0 credits if has_advanced_data = false</small></div>`;
   return h;
 }
 function h2hHTML(){
@@ -237,7 +250,6 @@ function h2hHTML(){
   return h;
 }
 function standingsHTML(){
-  // DOCS: standings = multiple groups. Never block by cup name.
   if(cur.standings&&cur.standings.success){
     let groups=standingsGroupsFrom(cur.standings);
     if(groups.length){
@@ -247,7 +259,6 @@ function standingsHTML(){
       return h;
     }
   }
-  // DOCS FALLBACK: /team_standings - team's current position in its league(s)
   if(cur.teamStandingsFallback&&cur.teamStandingsFallback.length){
     let h=`<div class="section-head">Group Table (via Team Standings)</div>`;
     cur.teamStandingsFallback.forEach(s=>{
@@ -260,26 +271,18 @@ function standingsHTML(){
   return `<div class="info-box">No standings yet for this competition<br><small>If na pure knockout, no table dey — only fixtures</small><br><button onclick="showDetailTab('fixtures')">📅 Show Fixtures</button></div>`;
 }
 async function loadStandingsForMatch(){
-  // 1) league_standings (docs)
   if(cur.league_id){
     try{
       let cachedT=memTables[cur.league_id];
       if(cachedT&&isFresh(cachedT,60)) cur.standings=cachedT.j;
-      else{
-        cur.standings=await fetchJSON(`/api?type=standings&league_id=${cur.league_id}`);
-        if(cur.standings.success){memTables[cur.league_id]={j:cur.standings,time:Date.now()};saveSaver();}
-      }
+      else{cur.standings=await fetchJSON(`/api?type=standings&league_id=${cur.league_id}`);if(cur.standings.success){memTables[cur.league_id]={j:cur.standings,time:Date.now()};saveSaver();}}
     }catch(e){cur.standings={success:false};}
   }
-  // 2) If league_standings empty, fallback to team_standings for home team (docs)
   if(!cur.standings||!cur.standings.success||!standingsGroupsFrom(cur.standings).length){
     if(cur.homeId){
       try{
         if(memTeamStandings[cur.homeId]) cur.teamStandingsFallback=memTeamStandings[cur.homeId];
-        else{
-          let tj=await fetchJSON(`/api?type=team_standings&team_id=${cur.homeId}`);
-          if(tj.success){memTeamStandings[cur.homeId]=tj.data.standings||[];cur.teamStandingsFallback=memTeamStandings[cur.homeId];}
-        }
+        else{let tj=await fetchJSON(`/api?type=team_standings&team_id=${cur.homeId}`);if(tj.success){memTeamStandings[cur.homeId]=tj.data.standings||[];cur.teamStandingsFallback=memTeamStandings[cur.homeId];}}
       }catch(e){}
     }
   }
@@ -314,7 +317,6 @@ if(cur.tab==='summary'){
   if(notStarted)html+=`<div class="info-box">⏰ Match never start yet - Kickoff: ${kickoffText}</div>`;
   if(evs.length===0)html+=`<div class="info-box">No events yet</div>`;
   else{let sorted=[...evs].sort((a,b)=>parseInt(a.time)-parseInt(b.time));let fh=sorted.filter(e=>parseInt(e.time)<=45),sh=sorted.filter(e=>parseInt(e.time)>45);
-  // DOCS: substitution detail can be in_player/out_player OR player_in/player_out (webhook payload)
   let rl=list=>{let o="";list.forEach(e=>{let side=(e.side||"home").toLowerCase();let d=e.detail||{};let pl=d.player||null;let plName=pl?pl.name:"";let plImg=pl?pl.image:"";let assist=d.assist?` <small>Assist: ${d.assist.name}</small>`:"";let inP=d.in_player||d.player_in||null,outP=d.out_player||d.player_out||null;let extra="";if(inP)extra+=`<br><small>In: ${inP.name}</small>`;if(outP)extra+=`<br><small>Out: ${outP.name}</small>`;if(d.is_penalty)extra+=` <small>(Penalty)</small>`;if(d.is_second_yellow)extra+=` <small>(2nd Yellow)</small>`;o+=`<div class="event-row ${side==="away"?"away":"home"}"><div class="event-time">${e.time}'</div>${avatarImg(plImg||(inP&&inP.image)||(outP&&outP.image),plName||(inP&&inP.name)||(outP&&outP.name),28)}<div style="flex:1"><b>${iconFor(e.type)} ${e.type}</b><br>${plName}${assist}${extra} ${d.score?`<br><small>Score: ${d.score}</small>`:""}</div></div>`;});return o;};
   if(fh.length)html+=`<div class="half-head">1st Half: ${htH}-${htA}</div>`+rl(fh);if(sh.length&&secondStarted)html+=`<div class="half-head">2nd Half: ${shH}-${shA}</div>`+rl(sh);if(isFinished)html+=`<div class="half-head">Full Time: ${curH}-${curA}</div>`;else if(!notStarted)html+=`<div class="half-head">Current: ${curH}-${curA} ${isHT?"(HT)":"(LIVE)"}</div>`;}
   html+=statsHTML();
