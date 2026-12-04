@@ -5,9 +5,6 @@
 body{font-family:Arial,Helvetica,sans-serif;background:#000;color:#fff;padding:0;margin:0}
 .top{padding:12px 10px 6px}
 .top h1{color:#00c853;font-size:20px;margin:0;letter-spacing:.5px}
-.top-leagues{display:flex;gap:8px;overflow-x:auto;padding:6px 10px}
-.top-leagues .pill{flex:0 0 auto;background:#1a1a1a;color:#fff;border:1px solid #333;border-radius:20px;padding:9px 14px;font-weight:bold;cursor:pointer;font-size:13px}
-.top-leagues .pill.active{background:#00c853;border-color:#00c853}
 .pill-row{display:flex;gap:8px;overflow-x:auto;padding:8px 10px}
 .pill{flex:0 0 auto;background:#1a1a1a;color:#fff;border:0;border-radius:20px;padding:10px 16px;font-weight:bold;cursor:pointer;font-size:14px}
 .pill.active{background:#00c853;color:#fff}
@@ -52,19 +49,6 @@ img.avatar{width:32px;height:32px;border-radius:50%;object-fit:cover;vertical-al
 .pad{padding:0 10px}
 </style></head><body>
 <div class="top"><h1>DIAMOND LIVESCORE</h1></div>
-<div class="top-leagues">
-<button class="pill active" id="tlAll" onclick="setTopLeague('all')">All</button>
-<button class="pill" id="tlUCL" onclick="setTopLeague('Champions')">⭐ Champions League</button>
-<button class="pill" id="tlUEL" onclick="setTopLeague('Europa')">Europa League</button>
-<button class="pill" id="tlEngland" onclick="setTopLeague('England')">England</button>
-<button class="pill" id="tlSpain" onclick="setTopLeague('Spain')">Spain</button>
-<button class="pill" id="tlGermany" onclick="setTopLeague('Germany')">Germany</button>
-<button class="pill" id="tlFrance" onclick="setTopLeague('France')">France</button>
-<button class="pill" id="tlItaly" onclick="setTopLeague('Italy')">Italy</button>
-<button class="pill" id="tlNetherlands" onclick="setTopLeague('Netherlands')">Netherlands</button>
-<button class="pill" id="tlPortugal" onclick="setTopLeague('Portugal')">Portugal</button>
-<button class="pill" id="tlChampionship" onclick="setTopLeague('Championship')">England Championship</button>
-</div>
 <div class="pill-row">
 <button class="pill" id="dPrev" onclick="setDate(-1)">Mon 26</button>
 <button class="pill active" id="dToday" onclick="setDate(0)">Today</button>
@@ -110,11 +94,10 @@ function onDatePick(){ currentFilter='all'; applyFilterUI('all'); loadMatches();
 function updateDatePills(){ let today=new Date(); let p=new Date(today); p.setDate(p.getDate()-1); let n=new Date(today); n.setDate(n.getDate()+1); let fmt=d=>d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric'}); document.getElementById('dPrev').textContent=fmt(p); document.getElementById('dNext').textContent=fmt(n); let curD=document.getElementById('date').value; let t=today.toISOString().slice(0,10); document.getElementById('dToday').classList.toggle('active',curD===t); document.getElementById('dPrev').classList.toggle('active',curD===p.toISOString().slice(0,10)); document.getElementById('dNext').classList.toggle('active',curD===n.toISOString().slice(0,10)); }
 function setDate(o){ let d=new Date(); d.setDate(d.getDate()+o); document.getElementById('date').value=d.toISOString().slice(0,10); currentFilter=o===-1?'finished':o===1?'upcoming':'all'; applyFilterUI(currentFilter); updateDatePills(); loadMatches(); }
 function setFilter(f){ currentFilter=f; applyFilterUI(f); if(lastMatches) renderMatches(lastMatches,true); }
-function setTopLeague(v){ topLeague=v; ['tlAll','tlUCL','tlUEL','tlEngland','tlSpain','tlGermany','tlFrance','tlItaly','tlNetherlands','tlPortugal','tlChampionship'].forEach(id=>{ let el=document.getElementById(id); if(el) el.classList.remove('active'); }); let map={all:'tlAll',Champions:'tlUCL',Europa:'tlUEL',England:'tlEngland',Spain:'tlSpain',Germany:'tlGermany',France:'tlFrance',Italy:'tlItaly',Netherlands:'tlNetherlands',Portugal:'tlPortugal',Championship:'tlChampionship'}; let el=document.getElementById(map[v]); if(el) el.classList.add('active'); if(lastMatches) renderMatches(lastMatches,true); }
 function applyFilterUI(f){ document.getElementById('fAll').classList.toggle('active',f==='all'); document.getElementById('fLive').classList.toggle('active',f==='live'); document.getElementById('fFinished').classList.toggle('active',f==='finished'); }
 function isFin(m){let s=String((m.status&&m.status.status)||m.status||"").toLowerCase(); return s==="finished"||s==="full_time"||s==="full time"||s==="ft"||s==="postgame";}
 function isLive(m){return !!(m.status&&m.status.is_live);}
-function matchTopLeague(m){ if(topLeague==='all') return true; let c=(m.league.country||"").toLowerCase(); let n=(m.league.name||"").toLowerCase(); if(topLeague==='Champions') return isUEFAChampions(m); if(topLeague==='Europa') return isUEFAEuropa(m); if(topLeague==='Championship') return c==="england"&&n.includes("championship"); if(topLeague==='England') return c==="england"&&!n.includes("championship"); return c===topLeague.toLowerCase(); }
+function matchTopLeague(m){ return true; }
 function filterList(l){ let out=l.filter(matchTopLeague); if(currentFilter==='live') return out.filter(isLive); if(currentFilter==='finished') return out.filter(isFin); if(currentFilter==='upcoming') return out.filter(m=>!isLive(m)&&!isFin(m)); return out; }
 function logo(u){ if(!u) return ``; return `<img class="logo" src="${u}" onerror="this.style.display='none'"> `; }
 function scoreTextForList(m){ if(isNotStartedMatch(m.status,m.home.score,m.away.score)) return `<b>- -</b><small>&nbsp;</small>`; if(m.home.score==null||m.home.score==="") return `<b>- -</b><small>&nbsp;</small>`; let s=`<b>${m.home.score} - ${m.away.score}</b>`; if(m.penalty&&m.penalty.home!=null) s+=`<small>(${m.penalty.home}-${m.penalty.away} p)</small>`; else s+=`<small>${isFin(m)?'FT':'&nbsp;'}</small>`; return s; }
@@ -130,7 +113,7 @@ function renderMatches(j,fromCache){
       html+=`<div class="match-card" onclick="loadDetails('${m.id}','${m.league.id||""}','${(m.league.name||"").replace(/'/g,"")}','${(m.kickoff||"").replace(/'/g,"")}')"><div class="time-pill ${live?'live':''}">${t}</div><div class="teams"><div class="team-row">${logo(m.home.logo)} ${m.home.name}</div><div class="team-row">${logo(m.away.logo)} ${m.away.name}</div></div><div class="score-box">${sc}</div></div>`;
     });
   }
-  if(shown.length===0) html+="<p class='pad'>No matches for "+topLeague+" today. Tap All to see all.</p>"; document.getElementById('matches').innerHTML=html;
+  if(shown.length===0) html+="<p class='pad'>No matches today. Tap All to see all.</p>"; document.getElementById('matches').innerHTML=html;
   prefetchTables();
 }
 let prefetchDone=false;
