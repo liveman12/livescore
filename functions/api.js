@@ -8,7 +8,7 @@ export async function onRequest(context) {
   if (context.request.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (!API_KEY) return new Response(JSON.stringify({ success:false, message:"API_KEY missing in Cloudflare env" }), { status:500, headers });
 
-  // FIX: Lagos date, no be UTC — 00:00-01:00 for Lagos no go show yesterday
+  // Lagos date, no be UTC
   const todayStr = new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const date = url.searchParams.get("date") || todayStr;
   const match_id = url.searchParams.get("match_id") || "";
@@ -51,13 +51,25 @@ export async function onRequest(context) {
   if(type==="referee" && !referee_id) return new Response(JSON.stringify({success:false,message:"referee_id missing"}),{status:400,headers});
   if(["team_search","player_search"].includes(type) && !q) return new Response(JSON.stringify({success:false,message:"q missing"}),{status:400,headers});
 
-  // FASTER: cache key na only type + params, no be full URL with random stuff
-  const cacheKey = new Request(url.toString(), { method:"GET" });
+  // FASTEST: clean cache key - only type + real params, no random stuff, no api_key
+  const clean = new URL(url.origin + url.pathname);
+  clean.searchParams.set("type", type);
+  if(date) clean.searchParams.set("date", date);
+  if(match_id) clean.searchParams.set("match_id", match_id);
+  if(league_id) clean.searchParams.set("league_id", league_id);
+  if(team_id) clean.searchParams.set("team_id", team_id);
+  if(player_id) clean.searchParams.set("player_id", player_id);
+  if(referee_id) clean.searchParams.set("referee_id", referee_id);
+  if(q) clean.searchParams.set("q", q);
+  if(season) clean.searchParams.set("season", season);
+  if(week) clean.searchParams.set("week", week);
+  clean.searchParams.set("lang", lang);
+
+  const cacheKey = new Request(clean.toString(), { method:"GET" });
   const cache = caches.default;
   let cachedRes = await cache.match(cacheKey);
   if(cachedRes) return new Response(cachedRes.body, { headers: cachedRes.headers });
 
-  // FASTER: 8s timeout, no hang forever
   const controller = new AbortController();
   const timeout = setTimeout(()=>controller.abort(), 8000);
   try{
@@ -66,23 +78,45 @@ export async function onRequest(context) {
     const text = await r.text();
     let data; try{ data=JSON.parse(text); }catch{ data={success:false,message:"Bad JSON from API",raw:text.substring(0,300)}; }
 
-    // 429: pass Retry-After, no cache, no burn
     if(r.status===429){
       return new Response(JSON.stringify({success:false,message:"Rate limit - wait and retry",retry_after:r.headers.get("Retry-After")||"5"}), { status:429, headers:{...headers,"Retry-After": r.headers.get("Retry-After")||"5"} });
     }
     if(type==="stats_pro" && !data.success){
       return new Response(JSON.stringify({ success:false, message:data.message||"Pro Stats not available", data:{ has_advanced_data:false } }), { headers });
     }
-    // No cache errors - retry go work
     if(!data.success) return new Response(JSON.stringify(data),{headers});
 
-    // No touch scores - pass through as API give am, frontend go handle VS / null
-    let resHeaders = { ...headers, "Cache-Control":`public, max-age=${cacheSeconds}, stale-while-revalidate=60` };
+    // SMART TTL - after we see data, we know if na live or finished
+    let ttl = cacheSeconds;
+    if(type==="matches"){
+      if(date < todayStr) ttl = 3600; // past: 1hr, no burn
+      else if(date > todayStr) ttl = 300; // future: 5mins
+      else {
+        const ms = data?.data?.matches || [];
+        ttl = ms.some(m => m?.status?.is_live) ? 20 : 60; // today live 20s, else 60s
+      }
+    }
+    if(type==="details"){
+      const st = data?.data?.header?.status || {};
+      if(st.is_live) ttl = 20;
+      else {
+        const s = String(st.state || st.status || "").toLowerCase();
+        ttl = (s.includes("post") || s.includes("finish") || s.includes("full")) ? 3600 : 60;
+      }
+    }
+    if(type==="standings"){
+      ttl = (data?.data?.live_standings?.length) ? 20 : 300;
+    }
+
+    // FASTEST: stale-while-revalidate - user get instant old score, background go update
+    let resHeaders = { ...headers, "Cache-Control":`public, max-age=${ttl}, stale-while-revalidate=60, stale-if-error=300` };
     let res = new Response(JSON.stringify(data), { headers: resHeaders });
     context.waitUntil(cache.put(cacheKey, res.clone()));
     return res;
   }catch(e){
     clearTimeout(timeout);
+    // If API fail, serve stale cache if e dey - never blank
+    if(cachedRes) return new Response(cachedRes.body, { headers: cachedRes.headers });
     const msg = e.name==="AbortError" ? "API timeout - try again" : "Fetch failed: "+e.message;
     return new Response(JSON.stringify({success:false,message:msg}),{status:500,headers});
   }
