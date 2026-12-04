@@ -80,17 +80,15 @@ img.flag-img{width:22px;height:15px;object-fit:cover;vertical-align:middle;borde
 <div id="teamTab" class="tab"><div id="teamDiv"></div></div>
 <div id="playerTab" class="tab"><div id="playerDiv"></div></div>
 <script>
-// DOCS EXACT + PICTURE + STATS + H2H + LINEUP + STANDINGS
+// DOCS EXACT + PICTURE + STATS + H2H + LINEUP 1-11 + STANDINGS
 // /lineups: {home:{starting:[{id,name,image,number,position,rating}],subs,coach},away:{...},formation:{home:433,away:541},is_projected}
-// /live_match_details: {header,events:[{time,type,side,detail:{player,assist,in_player,out_player,score}}],stats:[{label,home,away}],venue,referee,player_of_the_match}
-// /h2h: {h2h_summary:{home_wins,away_wins,draws},h2h:[{date,home,away,score}],home_form:[...],away_form:[...]}
-// /league_standings: {standings:[{title,table:[{rank,team,played,won,drawn,lost,goals_for,goals_against,goal_diff,points,form,zone}]}],live_standings,home_standings,away_standings}
+// If /lineups empty (e.g. Elite One), fallback = Squad XI 1-11 from /team_squad, labelled NOT OFFICIAL
 function lagosDate(o){let p=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());let y=+p.find(x=>x.type==='year').value,m=+p.find(x=>x.type==='month').value-1,d=+p.find(x=>x.type==='day').value;let dt=new Date(y,m,d);dt.setDate(dt.getDate()+(o||0));return dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,'0')+"-"+String(dt.getDate()).padStart(2,'0');}
 function lagosToday(){return lagosDate(0);}
 function countryFlag(c){let n=(c||"").toLowerCase().trim();let code={"england":"gb-eng","scotland":"gb-sct","wales":"gb-wls","northern ireland":"gb-nir","united kingdom":"gb","uk":"gb","great britain":"gb","spain":"es","germany":"de","france":"fr","italy":"it","netherlands":"nl","portugal":"pt","turkey":"tr","turkiye":"tr","belgium":"be","ireland":"ie","austria":"at","switzerland":"ch","greece":"gr","croatia":"hr","serbia":"rs","bosnia":"ba","bosnia and herzegovina":"ba","bulgaria":"bg","romania":"ro","hungary":"hu","poland":"pl","czech republic":"cz","czechia":"cz","slovakia":"sk","slovenia":"si","ukraine":"ua","russia":"ru","denmark":"dk","sweden":"se","norway":"no","finland":"fi","iceland":"is","estonia":"ee","latvia":"lv","lithuania":"lt","albania":"al","north macedonia":"mk","montenegro":"me","cyprus":"cy","malta":"mt","georgia":"ge","armenia":"am","azerbaijan":"az","kazakhstan":"kz","uzbekistan":"uz","israel":"il","jordan":"jo","lebanon":"lb","syria":"sy","iraq":"iq","iran":"ir","saudi arabia":"sa","united arab emirates":"ae","uae":"ae","qatar":"qa","kuwait":"kw","bahrain":"bh","oman":"om","egypt":"eg","morocco":"ma","algeria":"dz","tunisia":"tn","libya":"ly","nigeria":"ng","ghana":"gh","kenya":"ke","south africa":"za","ethiopia":"et","cameroon":"cm","senegal":"sn","ivory coast":"ci","angola":"ao","zambia":"zm","zimbabwe":"zw","usa":"us","united states":"us","mexico":"mx","canada":"ca","brazil":"br","argentina":"ar","chile":"cl","colombia":"co","peru":"pe","venezuela":"ve","ecuador":"ec","bolivia":"bo","paraguay":"py","uruguay":"uy","costa rica":"cr","panama":"pa","india":"in","pakistan":"pk","bangladesh":"bd","thailand":"th","vietnam":"vn","indonesia":"id","malaysia":"my","singapore":"sg","philippines":"ph","china":"cn","japan":"jp","south korea":"kr","korea republic":"kr","australia":"au","new zealand":"nz","europe":"eu","world":"un","uefa":"eu"};let cc=code[n];if(!cc)return "🌍";return `<img class="flag-img" src="https://flagcdn.com/w40/${cc}.png" onerror="this.outerHTML='🌍'">`;}
 let cur={d1:null,standings:null,injuries:null,officials:null,fixtures:null,statsPro:null,tab:'summary',league_id:null,match_id:null,homeName:"",awayName:"",homeId:null,awayId:null,leagueName:"",kickoff:"",halftime:null,penalty:null,listStatus:null};
 let currentFilter='all',lastMatches=null,lastTableLeague=null,lastTableLabel=null,prevDate=null,prevFilter='all',lastTeamId=null,lastTeamName="",lastPlayerId=null,lastPlayerName="",lastRefId=null,lastRefName="",cacheLeagues=null,leagueSearch="";
-let memMatches={},memTables={},memDetails={},memLineups={},memH2H={};
+let memMatches={},memTables={},memDetails={},memLineups={},memH2H={},memSquadXI={};
 try{let s=JSON.parse(localStorage.getItem('dl_saver')||'{}');if(s.m)memMatches=s.m;if(s.t)memTables=s.t;if(s.d)memDetails=s.d;}catch(e){}
 function saveSaver(){try{localStorage.setItem('dl_saver',JSON.stringify({m:memMatches,t:memTables,d:memDetails}));}catch(e){}}
 function showUpdating(on){let el=document.getElementById('updating');if(el)el.style.display=on?'block':'none';}
@@ -110,7 +108,7 @@ function backToToday(){document.getElementById('date').value=lagosToday();curren
 function restoreView(v){_fromStack=true;_pendingDetailTab=null;if(!v||v.view==='matches'){backToToday();}else if(v.view==='details'){_pendingDetailTab=v.tab||'summary';loadDetails(v.match_id,v.league_id,v.leagueName||"",v.kickoff||"",true);}else if(v.view==='table')loadTable(v.league,v.label,true);else if(v.view==='team')loadTeam(v.teamId,v.teamName,true);else if(v.view==='player')loadPlayer(v.pid,v.pname,true);else if(v.view==='leagues')showLeagues(true);else if(v.view==='referee')loadReferee(v.rid,v.rname,true);setTimeout(()=>{_fromStack=false;},300);}
 function goBack(){backToToday();}
 window.addEventListener('popstate',(e)=>{let v=e.state||null;if(v&&v.view!=='matches'){restoreView(v);return;}backToToday();});
-function refreshCurrent(){if(document.getElementById('detailsTab').classList.contains('active')&&cur.match_id){delete memDetails[cur.match_id];delete memLineups[cur.match_id];delete memH2H[cur.match_id];cur.standings=null;loadDetails(cur.match_id,cur.league_id,cur.leagueName,cur.kickoff,true,true);return;}if(document.getElementById('tableTab').classList.contains('active')&&lastTableLeague){delete memTables[lastTableLeague];loadTable(lastTableLeague,lastTableLabel,true,true);return;}if(document.getElementById('leaguesTab').classList.contains('active')){cacheLeagues=null;showLeagues(true);return;}loadMatches(true);}
+function refreshCurrent(){if(document.getElementById('detailsTab').classList.contains('active')&&cur.match_id){delete memDetails[cur.match_id];delete memLineups[cur.match_id];delete memH2H[cur.match_id];delete memSquadXI[cur.match_id];cur.standings=null;loadDetails(cur.match_id,cur.league_id,cur.leagueName,cur.kickoff,true,true);return;}if(document.getElementById('tableTab').classList.contains('active')&&lastTableLeague){delete memTables[lastTableLeague];loadTable(lastTableLeague,lastTableLabel,true,true);return;}if(document.getElementById('leaguesTab').classList.contains('active')){cacheLeagues=null;showLeagues(true);return;}loadMatches(true);}
 function onDatePick(){currentFilter='all';applyFilterUI('all');loadMatches(false);}
 function updateDatePills(){let fmt=(iso)=>{let [y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric'});};let prev=lagosDate(-1),today=lagosDate(0),next=lagosDate(1);document.getElementById('dPrev').textContent=fmt(prev);document.getElementById('dToday').textContent="Today";document.getElementById('dNext').textContent=fmt(next);let curD=document.getElementById('date').value;document.getElementById('dToday').classList.toggle('active',curD===today);document.getElementById('dPrev').classList.toggle('active',curD===prev);document.getElementById('dNext').classList.toggle('active',curD===next);}
 function setDate(o){document.getElementById('date').value=lagosDate(o);currentFilter=o===-1?'finished':o===1?'upcoming':'all';applyFilterUI(currentFilter);updateDatePills();loadMatches(false);}
@@ -120,7 +118,6 @@ function isFin(m){let s=String((m.status&&m.status.status)||m.status||"").toLowe
 function isLive(m){return !!(m.status&&m.status.is_live);}
 function hasLive(list){return (list||[]).some(isLive);}
 function filterList(l){if(currentFilter==='live')return l.filter(isLive);if(currentFilter==='finished')return l.filter(isFin);if(currentFilter==='upcoming')return l.filter(m=>!isLive(m)&&!isFin(m));return l;}
-// PICTURE: never hide, fallback to initials if image fails
 function logo(u,name){if(!u)return `<span style="display:inline-flex;width:26px;height:26px;border-radius:50%;background:#fff;color:#000;align-items:center;justify-content:center;font-weight:bold;font-size:12px;vertical-align:middle">${(name||"?").slice(0,1)}</span> `;return `<img class="logo" src="${u}" onerror="this.outerHTML='<span style=&quot;display:inline-flex;width:26px;height:26px;border-radius:50%;background:#fff;color:#000;align-items:center;justify-content:center;font-weight:bold;font-size:12px;vertical-align:middle&quot;>${(name||"?").slice(0,1)}</span>'"> `;}
 function avatarImg(url,name,size){let s=size||34;let ini=(name||"?").trim().slice(0,1).toUpperCase();if(!url)return `<span style="display:inline-flex;width:${s}px;height:${s}px;border-radius:50%;background:#fff;color:#000;align-items:center;justify-content:center;font-weight:bold;flex:0 0 auto">${ini}</span>`;return `<img class="avatar" style="width:${s}px;height:${s}px" src="${url}" onerror="this.outerHTML='<span style=&quot;display:inline-flex;width:${s}px;height:${s}px;border-radius:50%;background:#fff;color:#000;align-items:center;justify-content:center;font-weight:bold;flex:0 0 auto&quot;>${ini}</span>'">`;}
 function scoreTextForList(m){if(isNotStartedMatch(m.status,m.home.score,m.away.score))return `<b>-</b><small>&nbsp;</small>`;if(m.home.score==null||m.home.score==="")return `<b>-</b><small>&nbsp;</small>`;let s=`<b>${m.home.score} - ${m.away.score}</b>`;if(m.penalty&&m.penalty.home!=null)s+=`<small>(${m.penalty.home}-${m.penalty.away} p)</small>`;else s+=`<small>${isFin(m)?'FT':'&nbsp;'}</small>`;return s;}
@@ -150,7 +147,6 @@ function pitchPlayerHTML(p,isAway){
   let img=p.image||p.photo||"";
   let badge=eventBadgeFor(p.id);
   let ini=(p.name||"?").trim().slice(0,1).toUpperCase();
-  // PICTURE MUST SHOW: if image fails, show initials, never blank
   let inner=img?`<img class="pitch-img" src="${img}" onerror="this.outerHTML='<span class=pitch-fallback>${ini}</span>'">`:`<span class="pitch-fallback">${ini}</span>`;
   let pic=`<div class="pitch-img-wrap">${inner}<div class="pitch-num">${p.number||""}</div>${badge}</div>`;
   let posLabel=normPos(p)==="GK"?"Goalkeeper":normPos(p)==="DEF"?"Defender":normPos(p)==="MID"?"Midfielder":"Attacker";
@@ -158,7 +154,47 @@ function pitchPlayerHTML(p,isAway){
 }
 function pitchTeamHTML(teamName,teamLogo,formation,players,isAway){let counts=parseFormation(formation,players);let formStr=counts.join("-");let r=formationRows(formation,players);let h=`<div class="pitch-team">${logo(teamLogo,teamName)} ${teamName} <span>• ${formStr}</span></div>`;let rowHtml=(arr,away)=>`<div class="pitch-row">${arr.map(p=>pitchPlayerHTML(p,away)).join("")}</div>`;if(isAway){let rev=[...r.rows].reverse();rev.forEach(row=>{h+=rowHtml(row,true);});h+=rowHtml(r.gk,true);}else{h+=rowHtml(r.gk,false);r.rows.forEach(row=>{h+=rowHtml(row,false);});}return h;}
 function subsHTML(teamName,subs){let h=`<div class="section-head">${teamName} - Subs</div>`;(subs||[]).forEach(p=>{h+=`<div class="player" onclick="loadPlayer('${p.id}','${(p.name||"").replace(/'/g,"")}')">${avatarImg(p.image||p.photo,p.name)} <span>${p.number||""} ${p.name} - ${p.position||""} ${p.rating?`• ⭐ ${p.rating}`:""}</span></div>`;});if(!(subs||[]).length)h+=`<div class="player">No subs listed</div>`;return h;}
-// STATS HTML - from live_match_details stats
+// === 1 TO 11 FROM SQUAD - ONLY WHEN OFFICIAL LINEUP EMPTY ===
+function buildSquadXI(squad){
+  if(!squad||!squad.length) return null;
+  let list=[...squad].sort((a,b)=>(parseInt(a.number)||99)-(parseInt(b.number)||99));
+  let gk=list.filter(p=>normPos(p)==="GK").slice(0,1);
+  let def=list.filter(p=>normPos(p)==="DEF").slice(0,4);
+  let mid=list.filter(p=>normPos(p)==="MID").slice(0,4);
+  let fwd=list.filter(p=>normPos(p)==="FWD").slice(0,2);
+  let xi=[...gk,...def,...mid,...fwd];
+  if(xi.length<11){
+    let used=new Set(xi.map(p=>String(p.id)));
+    for(let p of list){ if(xi.length>=11) break; if(!used.has(String(p.id))){ xi.push(p); used.add(String(p.id)); } }
+  }
+  if(xi.length<11) return null;
+  return {starting:xi.slice(0,11), formation:442, all:list};
+}
+async function loadLineupSquad(){
+  let el=document.getElementById('lineupSquad');
+  if(!el) return;
+  if(memSquadXI[cur.match_id]){ el.innerHTML=memSquadXI[cur.match_id]; return; }
+  el.innerHTML="Loading 1-11...";
+  try{
+    let [h,a]=await Promise.all([
+      fetchJSON(`/api?type=team_squad&team_id=${cur.homeId}`).catch(()=>({})),
+      fetchJSON(`/api?type=team_squad&team_id=${cur.awayId}`).catch(()=>({}))
+    ]);
+    let homeXI=h.success?buildSquadXI(h.data.squad||[]):null;
+    let awayXI=a.success?buildSquadXI(a.data.squad||[]):null;
+    if(!homeXI&&!awayXI){ el.innerHTML=`<div class="info-box">No squad data for this match</div>`; return; }
+    let out=`<div style="text-align:center;margin:10px"><span class="badge-official" style="background:#ff9800">⚠️ SQUAD XI - NOT OFFICIAL</span></div><p style="text-align:center;color:#aaa;font-size:12px">API no give official lineup for this league, so we show 1-11 from Squad • 4-4-2</p>`;
+    out+=`<div class="pitch"><div class="pitch-circle"></div>`;
+    if(homeXI) out+=pitchTeamHTML(cur.homeName, cur.d1.data.header.home.logo, 442, homeXI.starting, false);
+    out+=`<div class="pitch-mid"></div>`;
+    if(awayXI) out+=pitchTeamHTML(cur.awayName, cur.d1.data.header.away.logo, 442, awayXI.starting, true);
+    out+=`</div>`;
+    if(homeXI){ let used=new Set(homeXI.starting.map(p=>String(p.id))); let subs=(h.data.squad||[]).filter(p=>!used.has(String(p.id))); out+=subsHTML(cur.homeName+" - Rest of Squad", subs); }
+    if(awayXI){ let used=new Set(awayXI.starting.map(p=>String(p.id))); let subs=(a.data.squad||[]).filter(p=>!used.has(String(p.id))); out+=subsHTML(cur.awayName+" - Rest of Squad", subs); }
+    memSquadXI[cur.match_id]=out;
+    el.innerHTML=out;
+  }catch(e){ el.innerHTML=`<div class="info-box">Error: ${e.message}</div>`; }
+}
 function statsHTML(){
   let stats=(cur.d1&&cur.d1.data&&cur.d1.data.stats)||[];
   if(!stats.length)return `<div class="info-box">No stats yet — stats go show after kickoff</div>`;
@@ -169,7 +205,6 @@ function statsHTML(){
   });
   return h;
 }
-// H2H HTML - from /h2h
 function h2hHTML(){
   let d3=memH2H[cur.match_id];
   if(!d3||!d3.success)return `<div class="info-box">No H2H data — tap Refresh</div>`;
@@ -182,7 +217,6 @@ function h2hHTML(){
   if(!d3.data.h2h?.length&&!d3.data.home_form?.length&&!d3.data.away_form?.length)h+=`<div class="info-box">No H2H matches found</div>`;
   return h;
 }
-// STANDINGS HTML - from /league_standings, reuse for tab
 function standingsHTML(){
   if(isCup(cur.leagueName))return `<div class="info-box">🏆 Cup - No Table</div>`;
   if(!cur.standings||!cur.standings.success)return `<div class="info-box">No standings yet</div>`;
@@ -194,7 +228,6 @@ function standingsHTML(){
 async function showDetailTab(tab,_noPush){
   if(!_noPush&&!_fromStack){if(tab===cur.tab)return;pushNav({view:'details',match_id:cur.match_id,league_id:cur.league_id,leagueName:cur.leagueName,kickoff:cur.kickoff,tab:tab});}
   cur.tab=tab;
-  // LAZY but cached: 1 credit only first time you tap
   if(tab==='lineups'&&!memLineups[cur.match_id]){try{let j=await fetchJSON(`/api?type=lineups&match_id=${cur.match_id}`);memLineups[cur.match_id]=j.success?j:{success:false};}catch(e){memLineups[cur.match_id]={success:false};}}
   if(tab==='h2h'&&!memH2H[cur.match_id]){try{let j=await fetchJSON(`/api?type=h2h&match_id=${cur.match_id}`);memH2H[cur.match_id]=j.success?j:{success:false};}catch(e){memH2H[cur.match_id]={success:false};}}
   if(tab==='standings'&&!cur.standings&&cur.league_id&&!isCup(cur.leagueName)){try{let cachedT=memTables[cur.league_id];if(cachedT&&isFresh(cachedT,60))cur.standings=cachedT.j;else{cur.standings=await fetchJSON(`/api?type=standings&league_id=${cur.league_id}`);if(cur.standings.success){memTables[cur.league_id]={j:cur.standings,time:Date.now()};saveSaver();}}}catch(e){cur.standings={success:false};}}
@@ -220,10 +253,8 @@ if(notStarted){html+=`<div style="margin-top:10px"><div style="color:#00c853;fon
 html+=`<div class="detail-tabs"><span class="${cur.tab==='summary'?'active':''}" onclick="showDetailTab('summary')">Summary</span><span class="${cur.tab==='lineups'?'active':''}" onclick="showDetailTab('lineups')">Lineups</span><span class="${cur.tab==='stats'?'active':''}" onclick="showDetailTab('stats')">Stats</span><span class="${cur.tab==='pro'?'active':''}" onclick="showDetailTab('pro')">Pro xG (5cr)</span><span class="${cur.tab==='standings'?'active':''}" onclick="showDetailTab('standings')">Standings</span><span class="${cur.tab==='h2h'?'active':''}" onclick="showDetailTab('h2h')">H2H</span><span class="${cur.tab==='injuries'?'active':''}" onclick="showDetailTab('injuries')">Injuries</span><span class="${cur.tab==='officials'?'active':''}" onclick="showDetailTab('officials')">Officials</span><span class="${cur.tab==='fixtures'?'active':''}" onclick="showDetailTab('fixtures')">Fixtures</span></div>`;
 if(cur.tab==='summary'){
   if(notStarted)html+=`<div class="info-box">⏰ Match never start yet - Kickoff: ${kickoffText}</div>`;
-  // SUMMARY also shows quick preview: picture events + stats preview so user see everything
   if(evs.length===0)html+=`<div class="info-box">No events yet</div>`;
   else{let sorted=[...evs].sort((a,b)=>parseInt(a.time)-parseInt(b.time));let fh=sorted.filter(e=>parseInt(e.time)<=45),sh=sorted.filter(e=>parseInt(e.time)>45);let rl=list=>{let o="";list.forEach(e=>{let side=(e.side||"home").toLowerCase();let pl=e.detail&&e.detail.player?e.detail.player:null;let plName=pl?pl.name:"";let plImg=pl?pl.image:"";let assist=e.detail&&e.detail.assist?` <small>Assist: ${e.detail.assist.name}</small>`:"";let extra="";if(e.detail&&e.detail.in_player)extra+=`<br><small>In: ${e.detail.in_player.name}</small>`;if(e.detail&&e.detail.out_player)extra+=`<br><small>Out: ${e.detail.out_player.name}</small>`;if(e.detail&&e.detail.is_penalty)extra+=` <small>(Penalty)</small>`;if(e.detail&&e.detail.is_second_yellow)extra+=` <small>(2nd Yellow)</small>`;o+=`<div class="event-row ${side==="away"?"away":"home"}"><div class="event-time">${e.time}'</div>${avatarImg(plImg,plName,28)}<div style="flex:1"><b>${iconFor(e.type)} ${e.type}</b><br>${plName}${assist}${extra} ${e.detail&&e.detail.score?`<br><small>Score: ${e.detail.score}</small>`:""}</div></div>`;});return o;};if(fh.length)html+=`<div class="half-head">1st Half: ${htH}-${htA}</div>`+rl(fh);if(sh.length&&secondStarted)html+=`<div class="half-head">2nd Half: ${shH}-${shA}</div>`+rl(sh);if(isFinished)html+=`<div class="half-head">Full Time: ${curH}-${curA}</div>`;else if(!notStarted)html+=`<div class="half-head">Current: ${curH}-${curA} ${isHT?"(HT)":"(LIVE)"}</div>`;}
-  // Quick stats preview inside summary too
   html+=statsHTML();
 }
 if(cur.tab==='lineups'){
@@ -243,7 +274,10 @@ if(cur.tab==='lineups'){
     html+=`</div>`;
     if(hasH)html+=subsHTML(homeName,d2.data.home.subs||[]);
     if(hasA)html+=subsHTML(awayName,d2.data.away.subs||[]);
-  }else html+=`<div class="info-box">Lineups not available yet<br><small>Available ~1 hour before kickoff (per docs)</small><br><button onclick="showDetailTab('lineups')">↻ Try Again (1 credit)</button></div>`;
+  }else{
+    // FIXED: No more dead-end. Show 1 to 11 from Squad.
+    html+=`<div class="info-box">No official lineup for this league<br><small>API no cover Elite One lineups</small><br><button onclick="loadLineupSquad()">👥 Show 1 to 11 From Squad</button><div id="lineupSquad">${memSquadXI[cur.match_id]||""}</div></div>`;
+  }
 }
 if(cur.tab==='stats'){html+=statsHTML();if(cur.d1&&cur.d1.data&&cur.d1.data.stats&&cur.d1.data.stats.length){html+=`<div style="text-align:center;color:#aaa;font-size:12px">Tap Pro xG for shot map + xG (5 credits)</div>`;}}
 if(cur.tab==='pro'){let pr=cur.statsPro;if(!pr||!pr.success)html+=`<div class="info-box">Pro Stats not available</div>`;else if(!pr.data.has_advanced_data)html+=`<div class="info-box">No advanced data (0 credits charged per docs)</div>`;else{html+=`<div class="section-head">xG</div><div style="text-align:center"><b>${logo(home.logo,homeName)} ${homeName} ${pr.data.xg.home_total}</b> - <b>${pr.data.xg.away_total} ${awayName} ${logo(away.logo,awayName)}</b></div>`;(pr.data.shots||[]).forEach(s=>{html+=`<div class="player">${s.minute}' ${s.team} - ${s.outcome} ${s.jersey?`#${s.jersey}`:""}</div>`;});}}
