@@ -1,7 +1,6 @@
 /api/*
-  Cache-Control: public, max-age=5, stale-while-revalidate=5, stale-if-error=60
+  Cache-Control: public, max-age=30, stale-while-revalidate=30, stale-if-error=300
 
 /*
   Cache-Control: public, max-age=0, must-revalidate
   X-Content-Type-Options: nosniff
-  Link: </api?type=matches>; rel=preload; as=fetch
