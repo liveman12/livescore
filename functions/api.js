@@ -17,13 +17,12 @@ export async function onRequest(context) {
   const season = url.searchParams.get("season") || "";
   const week = url.searchParams.get("week") || "";
   const lang = url.searchParams.get("lang") || "en";
-  let apiUrl = ""; let cacheSeconds = 1;
-  if(type==="matches"){ apiUrl=`${BASE}/matches?api_key=${API_KEY}&date=${date}&lang=${lang}`; cacheSeconds=1; }
+  let apiUrl = ""; let cacheSeconds = 5;
+  if(type==="matches"){ apiUrl=`${BASE}/matches?api_key=${API_KEY}&date=${date}&lang=${lang}`; cacheSeconds=5; }
   else if(type==="leagues"){ apiUrl=`${BASE}/leagues?api_key=${API_KEY}&lang=${lang}`; cacheSeconds=3600; }
-  else if(type==="standings"){ apiUrl=`${BASE}/league_standings?api_key=${API_KEY}&league_id=${league_id}&lang=${lang}${season?`&season=${encodeURIComponent(season)}`:""}`; cacheSeconds=1; }
-  else if(type==="fixtures"){ apiUrl=`${BASE}/league_fixtures?api_key=${API_KEY}&league_id=${league_id}&lang=${lang}${season?`&season=${encodeURIComponent(season)}`:""}${week?`&week=${encodeURIComponent(week)}`:""}`; cacheSeconds=60; }
-  else if(type==="details"){ apiUrl=`${BASE}/live_match_details?api_key=${API_KEY}&match_id=${match_id}&lang=${lang}`; cacheSeconds=1; }
-  else if(type==="stats_pro"){ apiUrl=`${BASE}/match_stats_pro?api_key=${API_KEY}&match_id=${match_id}&lang=${lang}`; cacheSeconds=1; }
+  else if(type==="standings"){ apiUrl=`${BASE}/league_standings?api_key=${API_KEY}&league_id=${league_id}&lang=${lang}${season?`&season=${encodeURIComponent(season)}`:""}`; cacheSeconds=5; }
+  else if(type==="details"){ apiUrl=`${BASE}/live_match_details?api_key=${API_KEY}&match_id=${match_id}&lang=${lang}`; cacheSeconds=5; }
+  else if(type==="stats_pro"){ apiUrl=`${BASE}/match_stats_pro?api_key=${API_KEY}&match_id=${match_id}&lang=${lang}`; cacheSeconds=5; }
   else if(type==="lineups"){ apiUrl=`${BASE}/lineups?api_key=${API_KEY}&match_id=${match_id}&lang=${lang}`; cacheSeconds=60; }
   else if(type==="h2h"){ apiUrl=`${BASE}/h2h?api_key=${API_KEY}&match_id=${match_id}&lang=${lang}`; cacheSeconds=3600; }
   else if(type==="injuries"){ apiUrl=`${BASE}/injuries?api_key=${API_KEY}&match_id=${match_id}&lang=${lang}`; cacheSeconds=60; }
@@ -32,7 +31,7 @@ export async function onRequest(context) {
   else if(type==="scorers"){ return new Response(JSON.stringify({ success:true, data:{ scorers:[] } }), { headers: baseHeaders }); }
   else if(type==="team_matches"){ apiUrl=`${BASE}/team_matches?api_key=${API_KEY}&team_id=${team_id}&lang=${lang}${season?`&season=${encodeURIComponent(season)}`:""}`; cacheSeconds=60; }
   else if(type==="team_squad"){ apiUrl=`${BASE}/team_squad?api_key=${API_KEY}&team_id=${team_id}&lang=${lang}${season?`&season=${encodeURIComponent(season)}`:""}`; cacheSeconds=3600; }
-  else if(type==="team_standings"){ apiUrl=`${BASE}/team_standings?api_key=${API_KEY}&team_id=${team_id}&lang=${lang}`; cacheSeconds=1; }
+  else if(type==="team_standings"){ apiUrl=`${BASE}/team_standings?api_key=${API_KEY}&team_id=${team_id}&lang=${lang}`; cacheSeconds=5; }
   else if(type==="team_search"){ apiUrl=`${BASE}/team_search?api_key=${API_KEY}&q=${encodeURIComponent(q)}&lang=${lang}`; cacheSeconds=3600; }
   else if(type==="player"){ apiUrl=`${BASE}/player?api_key=${API_KEY}&player_id=${player_id}&lang=${lang}`; cacheSeconds=3600; }
   else if(type==="player_matches"){ apiUrl=`${BASE}/player_matches?api_key=${API_KEY}&player_id=${player_id}&lang=${lang}${team_id?`&team_id=${team_id}`:""}${season?`&season=${encodeURIComponent(season)}`:""}`; cacheSeconds=60; }
@@ -40,7 +39,7 @@ export async function onRequest(context) {
   else if(type==="commentary"){ return new Response(JSON.stringify({ success:true, data:{ commentary:[] } }), { headers: baseHeaders }); }
   else return new Response(JSON.stringify({success:false,message:"Invalid type: "+type}),{status:400,headers: baseHeaders});
   if(["details","lineups","h2h","officials","injuries","stats_pro"].includes(type) && !match_id) return new Response(JSON.stringify({success:false,message:"match_id missing"}),{status:400,headers: baseHeaders});
-  if(["standings","fixtures"].includes(type) && !league_id) return new Response(JSON.stringify({success:false,message:"league_id missing"}),{status:400,headers: baseHeaders});
+  if(["standings"].includes(type) && !league_id) return new Response(JSON.stringify({success:false,message:"league_id missing"}),{status:400,headers: baseHeaders});
   if(["team_matches","team_squad","team_standings"].includes(type) && !team_id) return new Response(JSON.stringify({success:false,message:"team_id missing"}),{status:400,headers: baseHeaders});
   if(["player","player_matches"].includes(type) && !player_id) return new Response(JSON.stringify({success:false,message:"player_id missing"}),{status:400,headers: baseHeaders});
   if(type==="referee" && !referee_id) return new Response(JSON.stringify({success:false,message:"referee_id missing"}),{status:400,headers: baseHeaders});
@@ -74,15 +73,15 @@ export async function onRequest(context) {
     if(type==="matches"){
       if(date < todayStr) ttl = 3600;
       else if(date > todayStr) ttl = 300;
-      else { const ms = data?.data?.matches || []; ttl = ms.some(m => m?.status?.is_live) ? 1 : 10; }
+      else { const ms = data?.data?.matches || []; ttl = ms.some(m => m?.status?.is_live) ? 5 : 30; }
     }
     if(type==="details"){
       const st = data?.data?.header?.status || {};
-      if(st.is_live) ttl = 1;
-      else { const s = String(st.state || st.status || "").toLowerCase(); ttl = (s.includes("post") || s.includes("finish") || s.includes("full")) ? 3600 : 10; }
+      if(st.is_live) ttl = 5;
+      else { const s = String(st.state || st.status || "").toLowerCase(); ttl = (s.includes("post") || s.includes("finish") || s.includes("full")) ? 3600 : 30; }
     }
-    if(type==="standings"){ ttl = (data?.data?.live_standings?.length) ? 1 : 60; }
-    let resHeaders = { ...baseHeaders, "Cache-Control":`public, max-age=${ttl}, stale-while-revalidate=1, stale-if-error=10` };
+    if(type==="standings"){ ttl = (data?.data?.live_standings?.length) ? 5 : 60; }
+    let resHeaders = { ...baseHeaders, "Cache-Control":`public, max-age=${ttl}, stale-while-revalidate=5, stale-if-error=60` };
     let res = new Response(JSON.stringify(data), { headers: resHeaders });
     context.waitUntil(cache.put(cacheKey, res.clone()));
     return res;
