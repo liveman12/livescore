@@ -1,17 +1,6 @@
 /api/*
-  Cache-Control: public, max-age=1, stale-while-revalidate=1, stale-if-error=10
+  Cache-Control: public, max-age=5, stale-while-revalidate=5, stale-if-error=60
 
 /*
   Cache-Control: public, max-age=0, must-revalidate
   X-Content-Type-Options: nosniff
-
-/*.css
-  Cache-Control: public, max-age=3600
-
-/*.js
-  Cache-Control: public, max-age=3600
-
-/*.png
-  Cache-Control: public, max-age=86400
-/*.jpg
-  Cache-Control: public, max-age=86400
