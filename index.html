@@ -84,6 +84,9 @@ h+='<div style="font-size:24px;font-weight:bold;margin:8px">'+score+'</div>';
 h+='<div style="font-size:20px;font-weight:bold">'+logo(away.logo,away.id)+away.name+'</div>';
 if(fin)h+='<div style="margin-top:12px;font-weight:bold">FT &nbsp; '+score+'</div>';
 if(ht)h+='<div style="margin-top:6px;color:#aaa;font-weight:bold">HT &nbsp; '+ht+'</div>';
+if(fin&&ht){var fp=score.split('-'),hp=ht.split('-');
+var sh=(parseInt(fp[0])-parseInt(hp[0]))+' - '+(parseInt(fp[1])-parseInt(hp[1]));
+h+='<div style="margin-top:6px;color:#aaa;font-weight:bold">2nd Half &nbsp; '+sh+'</div>';}
 h+=live?'<div style="color:#ff3b30;font-weight:bold;margin-top:10px">🔴 LIVE '+((hd.status.display&&/\d/.test(hd.status.display))?hd.status.display:(hd.status.minute?hd.status.minute+"'":''))+'</div>':fin?'':'<div style="color:#00c853;font-weight:bold;margin-top:10px">Kickoff: '+addH(CUR.kick)+'</div>';
 var meta=[];if(d.venue&&d.venue.name)meta.push('🏟 '+d.venue.name);if(d.referee)meta.push('Ref: '+d.referee);
 if(d.tv_channels&&d.tv_channels.length)meta.push('📺 '+d.tv_channels.join(', '));
