@@ -1,250 +1,121 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Daniel Livescore</title>
-<link rel="preconnect" href="https://flagcdn.com">
 <style>
-*{box-sizing:border-box}body{font-family:Arial;background:#000;color:#fff;margin:0}
-.top{padding:12px 10px 6px}.top h1{color:#00c853;font-size:20px;margin:0}
-.pill{background:#1a1a1a;color:#fff;border:0;border-radius:20px;padding:10px 16px;font-weight:bold;margin:4px;cursor:pointer}.pill.active{background:#00c853}
-button{padding:10px;border:0;border-radius:8px;background:#00c853;color:#fff;font-weight:bold;cursor:pointer}
-.big-refresh{width:100%;padding:14px;font-size:16px;border-radius:10px}
-#datePills{display:flex;gap:4px;overflow-x:auto;white-space:nowrap;padding:0 10px}#datePills .pill{flex:0 0 auto;padding:8px 12px;font-size:13px;margin:2px}
-.league-head{background:#00c853;padding:10px;font-weight:bold;text-transform:uppercase;cursor:pointer;margin-top:12px;display:flex;justify-content:space-between;align-items:center}
-.match-card{background:#111;border-bottom:1px solid #222;padding:12px;display:flex;gap:10px;cursor:pointer;align-items:center}
-.time-pill{border:2px solid #00c853;border-radius:20px;padding:8px;min-width:62px;text-align:center;font-weight:bold}.live{color:#ff3b30;border-color:#ff3b30;animation:bl 1s infinite}@keyframes bl{50%{opacity:.5}}
-.table-pill{border:2px solid #fff;border-radius:20px;padding:5px 12px;font-size:12px;white-space:nowrap}
-.teams{flex:1;min-width:0}.team-row{padding:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.score-box{min-width:72px;text-align:center}.tabs{display:flex;gap:15px;padding:10px;border-bottom:2px solid #333;overflow-x:auto;white-space:nowrap}.tabs span{cursor:pointer;color:#aaa;font-weight:bold}.tabs span.on{color:#fff;border-bottom:3px solid #00c853}
-.card{background:#1a1a1a;padding:12px;margin:8px;border-radius:10px;cursor:pointer;display:flex;gap:10px;align-items:center}
-.info{background:#111;padding:14px;margin:10px;border-radius:10px;text-align:center;color:#aaa}
-.ev{background:#111;padding:10px;margin:5px 10px;border-radius:8px;display:flex;gap:10px}.ev.away{flex-direction:row-reverse;text-align:right}
-table{width:100%;border-collapse:collapse;background:#111;min-width:520px}th{color:#00c853;padding:9px;font-size:13px}td{padding:9px;text-align:center;border-bottom:1px solid #222}td.tc{text-align:left}
-.pad{padding:0 10px}.sec{padding:8px;text-align:center;font-weight:bold;margin:12px 10px 5px}.half{background:#00c853;padding:8px;text-align:center;font-weight:bold;margin:10px;border-radius:5px}
-img.logo{width:26px;height:26px;border-radius:50%;background:#fff;vertical-align:middle;object-fit:contain}
-img.av{width:30px;height:30px;border-radius:50%;background:#222;vertical-align:middle;object-fit:cover}
-img.fl{width:22px;height:15px;border-radius:2px;vertical-align:middle}
-.fb{display:inline-flex;width:20px;height:20px;border-radius:4px;align-items:center;justify-content:center;font-size:11px;font-weight:bold;color:#fff;margin-right:2px}.fW{background:#00c853}.fD{background:#888}.fL{background:#ff3b30}
-.skel{height:18px;background:#222;border-radius:5px;margin:8px;animation:bl 1s infinite}.click{cursor:pointer}
-.back-btn{background:#1a1a1a;color:#fff;border:1px solid #333;border-radius:20px;padding:8px 14px;font-weight:bold;margin:6px 10px;display:none;cursor:pointer}
-.bet-wrap{text-align:center;margin:8px 10px 2px}.bet-banner{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:480px;margin:0 auto;border-radius:10px;background:#0a1e6b;padding:12px 10px;text-decoration:none}
-.sub-in{color:#00c853;font-weight:bold}.sub-out{color:#ff3b30;font-weight:bold}
+body{font-family:Arial;background:#000;color:#fff;margin:0;box-sizing:border-box}
+h1{color:#00c853;font-size:20px;margin:12px 10px 6px}
+.pill{background:#1a1a1a;color:#fff;border:0;border-radius:20px;padding:10px 14px;font-weight:bold;margin:3px;cursor:pointer}
+.pill.active{background:#00c853}
+.big{width:calc(100% - 20px);margin:6px 10px;padding:14px;border:0;border-radius:10px;background:#00c853;color:#fff;font-weight:bold;font-size:16px;cursor:pointer}
+#dates{display:flex;overflow-x:auto;padding:0 8px;white-space:nowrap}
+.league{background:#00c853;padding:10px;font-weight:bold;margin-top:12px;display:flex;justify-content:space-between;cursor:pointer;text-transform:uppercase}
+.match{background:#111;border-bottom:1px solid #222;padding:12px;display:flex;gap:10px;align-items:center;cursor:pointer}
+.time{border:2px solid #00c853;border-radius:20px;padding:8px;min-width:58px;text-align:center;font-weight:bold}
+.live{color:#ff3b30;border-color:#ff3b30}
+.teams{flex:1;min-width:0}.row{padding:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.score{min-width:64px;text-align:center}
+.info{background:#111;padding:16px;margin:10px;border-radius:10px;text-align:center;color:#aaa}
+img.logo{width:24px;height:24px;border-radius:50%;background:#fff;vertical-align:middle;object-fit:contain}
+.tabs{display:flex;gap:16px;padding:12px;border-bottom:2px solid #333}.tabs span{cursor:pointer;color:#aaa;font-weight:bold}.tabs span.on{color:#fff;border-bottom:3px solid #00c853}
+.ev{background:#111;padding:10px;margin:6px 10px;border-radius:8px;display:flex;gap:10px}.ev.away{flex-direction:row-reverse;text-align:right}
+.half{background:#00c853;padding:8px;text-align:center;font-weight:bold;margin:10px;border-radius:5px}
+table{width:100%;border-collapse:collapse;background:#111;min-width:500px}th{color:#00c853;padding:9px}td{padding:9px;text-align:center;border-bottom:1px solid #222}
+.bet{display:flex;justify-content:center;gap:10px;max-width:480px;margin:8px auto;border-radius:10px;background:#0a1e6b;padding:12px;text-decoration:none;color:#fff;font-weight:900;font-style:italic;font-size:26px}
 </style></head><body>
-<div class="top"><h1>DANIEL LIVESCORE</h1></div>
-<button id="backBtn" class="back-btn" onclick="history.back()">← Back</button>
-<div class="pad" id="datePills"></div>
-<div class="pad"><button class="pill active" id="fAll" onclick="setF('all')">All Games</button><button class="pill" id="fLive" onclick="setF('live')">🔴 LIVE</button><button class="pill" id="fFin" onclick="setF('finished')">Finished</button></div>
-<div class="pad"><button class="big-refresh" id="refreshBtn" onclick="refreshCur()">↻ Refresh</button></div>
-<input type="date" id="date" style="display:none">
-<div id="errBox" style="display:none;background:#ff3b30;padding:10px;margin:0 10px;border-radius:8px"></div>
-<div id="box"></div>
+<h1>DANIEL LIVESCORE</h1>
+<div id="dates"></div>
+<div style="padding:0 8px">
+<button class="pill active" id="fAll" onclick="setF('all')">All Games</button>
+<button class="pill" id="fLive" onclick="setF('live')">🔴 LIVE</button>
+<button class="pill" id="fFin" onclick="setF('finished')">Finished</button>
+</div>
+<button class="big" onclick="refresh()">↻ Refresh</button>
+<div id="box"><div class="info">Loading...</div></div>
 <script>
-window.addEventListener('error',e=>{let b=document.getElementById('errBox');b.style.display='block';b.textContent='JS Error: '+e.message;});
-let BET='https://reffpa.com/L?tag=d_6455173m_14987c_livescore2ka&site=6455173&ad=14987';
-function betHTML(){return '<div class="bet-wrap"><a class="bet-banner" href="'+BET+'" target="_blank" rel="sponsored noopener"><span style="font-weight:900;font-style:italic;font-size:28px;color:#fff">1X<span style="color:#00b0ff">BET</span></span><span style="color:#fff;font-weight:bold;font-size:13px;background:#00c853;padding:5px 12px;border-radius:20px">Bet Now ›</span></a></div>';}
-function lagos(o){let p=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());let g=t=>+p.find(x=>x.type===t).value;let t=new Date(g('year'),g('month')-1,g('day'));t.setDate(t.getDate()+o);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');}
-function fmt(s){let a=s.split('-');return new Date(+a[0],+a[1]-1,+a[2]).toLocaleDateString('en-GB',{weekday:'short',day:'numeric'});}
-function flag(c){let m={"england":"gb-eng","scotland":"gb-sct","wales":"gb-wls","spain":"es","germany":"de","france":"fr","italy":"it","netherlands":"nl","portugal":"pt","turkey":"tr","belgium":"be","austria":"at","switzerland":"ch","greece":"gr","croatia":"hr","serbia":"rs","poland":"pl","czechia":"cz","ukraine":"ua","denmark":"dk","sweden":"se","norway":"no","finland":"fi","nigeria":"ng","ghana":"gh","south africa":"za","egypt":"eg","morocco":"ma","algeria":"dz","tunisia":"tn","cameroon":"cm","senegal":"sn","usa":"us","mexico":"mx","canada":"ca","brazil":"br","argentina":"ar","japan":"jp","south korea":"kr","australia":"au","saudi arabia":"sa","europe":"eu","world":"un"};let cc=m[(c||'').toLowerCase().trim()];return cc?'<img class="fl" loading="lazy" src="https://flagcdn.com/w40/'+cc+'.png" onerror="this.remove()"> ':'';}
-function getName(v){if(!v)return '';if(typeof v==='string')return v.trim();return String(v.name||v.player_name||v.full_name||'').trim();}
-function getImg(v){return v&&typeof v==='object'?(v.image||v.photo||v.avatar||v.img||''):'';}
+var BET='https://reffpa.com/L?tag=d_6455173m_14987c_livescore2ka&site=6455173&ad=14987';
+var BOX=document.getElementById('box'),DATE='',F='all',LAST=null,CUR=null,FETCHING=false,LASTHTML='';
+function lagos(o){var p=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());var g=function(t){return +p.find(function(x){return x.type===t;}).value;};var d=new Date(g('year'),g('month')-1,g('day'));d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function esc(s){return String(s||'').replace(/'/g,'').replace(/"/g,'');}
-let D=document.getElementById('date'),BOX=document.getElementById('box'),LAST=null,F='all',CUR={},MEM={m:{},t:{},d:{},h:{}},LAST_HTML='',FETCHING=false,LEAGUES=null,LS='';
-try{let p=JSON.parse(localStorage.getItem('dl_cache_v4')||'null');if(p&&p.m)MEM=p;}catch(e){}
-function save(){try{localStorage.setItem('dl_cache_v4',JSON.stringify(MEM));}catch(e){}}
-function same(a,b){try{return JSON.stringify(a)===JSON.stringify(b);}catch(e){return false;}}
-async function get(u){
-  let c=new AbortController(),to=setTimeout(()=>c.abort(),6000);
-  try{let r=await fetch(u,{signal:c.signal});return await r.json();}
-  catch(e){return {success:false,message:'Network: '+e.message};}
-  finally{clearTimeout(to);}
+function logo(u,id){var s=u||(id?'https://live-football-api.com/teams/'+id+'.png':'');return s?'<img class="logo" loading="lazy" src="'+esc(s)+'" onerror="this.remove()"> ':'';}
+function bet(){return '<a class="bet" href="'+BET+'" target="_blank" rel="sponsored noopener">1X<span style="color:#00b0ff">BET</span><span style="font-size:13px;background:#00c853;padding:5px 12px;border-radius:20px;font-style:normal">Bet Now</span></a>';}
+async function get(u){try{var r=await fetch(u);return await r.json();}catch(e){return {success:false,message:e.message};}}
+function isLive(s){if(!s)return false;if(typeof s==='object'&&s.is_live)return true;var t=String(typeof s==='string'?s:(s.status||s.state||s.display||'')).toLowerCase();return t==='live'||t==='1h'||t==='2h'||t==='ht'||t.indexOf('half')>-1;}
+function isFin(m){var t=String((m.status&&m.status.status)||m.status||'').toLowerCase();return t==='finished'||t==='ft'||t.indexOf('finish')>-1||t.indexOf('full')>-1;}
+function addH(t){if(!t)return '';var m=String(t).match(/(\d{1,2}):(\d{2})/);return m?String((+m[1]+1)%24).padStart(2,'0')+':'+m[2]:t;}
+function pills(){var h='';for(var o=-2;o<=2;o++){var d=lagos(o);var label=o===0?'Today':new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric'});h+='<button class="pill'+(DATE===d?' active':'')+'" onclick="setD('+o+')">'+label+'</button>';}document.getElementById('dates').innerHTML=h;}
+function setD(o){DATE=lagos(o);F=o<0?'finished':o>0?'upcoming':'all';CUR=null;LASTHTML='';pills();sync();load();}
+function setF(f){F=f;CUR=null;LASTHTML='';sync();if(LAST)show(LAST);else load();}
+function sync(){document.getElementById('fAll').className='pill'+(F==='all'?' active':'');document.getElementById('fLive').className='pill'+(F==='live'?' active':'');document.getElementById('fFin').className='pill'+(F==='finished'?' active':'');}
+async function load(){if(FETCHING)return;FETCHING=true;var j=await get('/api?type=matches&date='+DATE);FETCHING=false;
+if(!j.success){BOX.innerHTML='<div class="info">Failed: '+(j.message||'')+'</div>';return;}LAST=j;if(!CUR)show(j);}
+function show(j){
+var all=((j.data&&j.data.matches)||[]).filter(function(m){return m.home&&m.away&&m.league;});
+if(F==='live')all=all.filter(function(m){return isLive(m.status);});
+if(F==='finished')all=all.filter(isFin);
+if(F==='upcoming')all=all.filter(function(m){return !isFin(m)&&!isLive(m.status);});
+var g={};all.forEach(function(m){var k=(m.league.country||'World').toUpperCase()+' - '+m.league.name;if(!g[k])g[k]=[];g[k].push(m);});
+var h='';
+Object.keys(g).sort().forEach(function(k){var f=g[k][0];
+h+=bet()+'<div class="league" onclick="table(\''+f.league.id+'\',\''+esc(k)+'\')"><span>'+k+'</span><span>Table ›</span></div>';
+g[k].forEach(function(m){var fin=isFin(m),live=isLive(m.status);
+var min=live&&m.status&&m.status.minute?m.status.minute+"'":'LIVE';
+var sc=(fin||live)?(m.home.score||0)+' - '+(m.away.score||0):'-';
+h+='<div class="match" onclick="detail(\''+m.id+'\',\''+esc(k)+'\',\''+(m.kickoff||'')+'\')"><div class="time '+(live?'live':'')+'">'+(live?min:addH(m.kickoff))+'</div><div class="teams"><div class="row">'+logo(m.home.logo,m.home.id)+m.home.name+'</div><div class="row">'+logo(m.away.logo,m.away.id)+m.away.name+'</div></div><div class="score"><b>'+sc+'</b><br><small>'+(fin?'FT':'')+'</small></div></div>';});
+});
+if(!all.length)h='<div class="info">No matches</div>';
+if(h!==LASTHTML){LASTHTML=h;var y=scrollY;BOX.innerHTML=h;scrollTo(0,y);}
 }
-function addH(t){if(!t)return '';let m=String(t).match(/(\d{1,2}):(\d{2})/);if(!m)return t;return String((+m[1]+1)%24).padStart(2,'0')+':'+m[2];}
-function fixN(c,n){return (c||'').toLowerCase()==='portugal'&&/premier|primeira/i.test(n||'')?'Liga Portugal':n;}
-function isCup(n){return /cup|copa|pokal|coupe|coppa/i.test(n||'');}
-function kickPassed(kick,dateStr){
-  if(!kick)return true;let m=String(kick).slice(0,5).match(/(\d{1,2}):(\d{2})/);if(!m)return true;
-  let p=(dateStr||D.value).split('-'),kickDate=new Date(+p[0],+p[1]-1,+p[2],(+m[1]+1)%24,+m[2]);
-  let np=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());
-  let g=t=>+np.find(x=>x.type===t).value,now=new Date(g('year'),g('month')-1,g('day'),g('hour'),g('minute'));
-  return now>=kickDate-5*60000;
+async function detail(id,label,kick){CUR={id:id,label:label,kick:kick,tab:'summary'};BOX.innerHTML='<div class="info">Loading...</div>';fetchDetail();}
+async function fetchDetail(){if(!CUR)return;var j=await get('/api?type=details&match_id='+CUR.id);
+if(!j.success||!j.data||!j.data.header){BOX.innerHTML='<div class="info">Failed to load match</div>';return;}CUR.j=j;renderDetail();}
+function setTab(t){CUR.tab=t;renderDetail();if(t==='lineups'&&!CUR.lineups)loadLineups();if(t==='h2h'&&!CUR.h2h)loadH2H();}
+async function loadLineups(){CUR.lineups=await get('/api?type=lineups&match_id='+CUR.id);if(CUR.tab==='lineups')renderDetail();}
+async function loadH2H(){CUR.h2h=await get('/api?type=h2h&match_id='+CUR.id);if(CUR.tab==='h2h')renderDetail();}
+function renderDetail(){var d=CUR.j.data,hd=d.header,home=hd.home,away=hd.away;
+var fin=isFin({status:hd.status}),live=isLive(hd.status)&&!fin;
+var h='<button class="pill" onclick="back()">← Back</button>';
+h+='<div style="background:#111;padding:16px;text-align:center;margin:10px;border-radius:10px">';
+h+='<div style="color:#aaa;font-size:12px">'+CUR.label+'</div>';
+h+='<div style="font-size:20px;font-weight:bold;margin-top:8px">'+logo(home.logo,home.id)+home.name+'</div>';
+h+='<div style="font-size:24px;font-weight:bold;margin:8px">'+((fin||live)?(home.score||0)+' - '+(away.score||0):'-')+'</div>';
+h+='<div style="font-size:20px;font-weight:bold">'+logo(away.logo,away.id)+away.name+'</div>';
+h+=live?'<div style="color:#ff3b30;font-weight:bold;margin-top:10px">🔴 LIVE '+(hd.status.minute?hd.status.minute+"'":'')+'</div>':fin?'<div style="margin-top:10px">FT</div>':'<div style="color:#00c853;font-weight:bold;margin-top:10px">Kickoff: '+addH(CUR.kick)+'</div>';
+h+='</div><div class="tabs">';
+['summary','stats','lineups','h2h'].forEach(function(t){h+='<span class="'+(CUR.tab===t?'on':'')+'" onclick="setTab(\''+t+'\')">'+t+'</span>';});
+h+='</div>';
+if(CUR.tab==='summary'){var evs=(d.events||[]).slice().sort(function(a,b){return a.time-b.time;});
+if(!evs.length)h+='<div class="info">No events yet</div>';
+evs.forEach(function(e){var dt=e.detail||{},p=dt.player||{},name=p.name||'';
+var icon=String(e.type).indexOf('goal')>-1?'⚽':String(e.type).indexOf('yellow')>-1?'🟨':String(e.type).indexOf('red')>-1?'🟥':'🔄';
+h+='<div class="ev '+(e.side==='away'?'away':'')+'"><b style="color:#00c853">'+e.time+'\'</b><div><b>'+icon+' '+String(e.type).replace(/_/g,' ')+'</b><br>'+name+(dt.assist&&dt.assist.name?'<br><small>Assist: '+dt.assist.name+'</small>':'')+'</div></div>';});}
+if(CUR.tab==='stats'){var sp=d.stats_pro||{},st=sp.stats||d.stats||[];
+if(!st.length)h+='<div class="info">No stats yet</div>';
+st.forEach(function(s){h+='<div style="display:flex;justify-content:space-between;padding:12px;font-weight:bold"><span style="color:#00c853">'+s.home+'</span><span>'+(s.label||s.type)+'</span><span style="color:#e91e63">'+s.away+'</span></div>';});}
+if(CUR.tab==='lineups'){var L=CUR.lineups;
+if(!L)h+='<div class="info">Loading lineups...</div>';
+else if(!L.success)h+='<div class="info">Lineups not available</div>';
+else{['home','away'].forEach(function(side){var t=L.data[side];if(!t)return;
+h+='<div class="half">'+(side==='home'?home.name:away.name)+'</div>';
+(t.starting||[]).forEach(function(p){h+='<div style="padding:9px;border-bottom:1px solid #222">'+(p.number||'')+' '+(p.name||'')+' <small style="color:#aaa">'+(p.position||'')+'</small></div>';});
+h+='<div style="text-align:center;color:#aaa;padding:8px">Subs</div>';
+(t.subs||[]).forEach(function(p){h+='<div style="padding:9px;border-bottom:1px solid #222">'+(p.number||'')+' '+(p.name||'')+'</div>';});});}}
+if(CUR.tab==='h2h'){var j=CUR.h2h;
+if(!j)h+='<div class="info">Loading H2H...</div>';
+else if(!j.success)h+='<div class="info">No H2H data</div>';
+else{var list=j.data.h2h||[];if(!list.length)h+='<div class="info">No H2H history</div>';
+list.forEach(function(x){h+='<div class="ev"><b style="color:#00c853">'+String(x.date||'').slice(0,10)+'</b><div>'+x.home.name+' <b>'+x.score+'</b> '+x.away.name+'</div></div>';});}}
+BOX.innerHTML=h;
 }
-function isLive(s){if(!s)return false;if(typeof s==='object'&&s.is_live===true)return true;let st=String(typeof s==='string'?s:(s.status||s.state||s.display||'')).toLowerCase();return ['live','inplay','in play','1h','2h','ht'].includes(st)||st.includes('1st half')||st.includes('2nd half')||st.includes('half time');}
-function liveMin(s){return s&&typeof s==='object'&&isLive(s)&&(s.minute??s.elapsed??''):'';}
-function isFin(m){let s=String((m.status&&m.status.status)||(m.status&&m.status.state)||m.status||'').toLowerCase();return s==='finished'||s==='ft'||s==='postgame'||s.includes('finish')||s.includes('full');}
-function num(v){let n=Number(v);return v==null||v===''||isNaN(n)?null:n;}
-function logo(u,n,id){let src=u||(id?'https://live-football-api.com/teams/'+encodeURIComponent(id)+'.png':'');return src?'<img class="logo" loading="lazy" src="'+esc(src)+'" onerror="this.remove()"> ':'';}
-function av(u,s){s=s||30;return u?'<img class="av" loading="lazy" style="width:'+s+'px;height:'+s+'px" src="'+esc(u)+'" onerror="this.remove()">':'<span style="display:inline-block;width:'+s+'px"></span>';}
-function pills(){let h='';for(let o=-2;o<=2;o++){let d=lagos(o);h+='<button class="pill'+(D.value===d?' active':'')+'" onclick="setD('+o+')">'+(o===0?'Today':fmt(d))+'</button>';}document.getElementById('datePills').innerHTML=h;}
-function syncF(){fAll.className='pill'+(F==='all'?' active':'');fLive.className='pill'+(F==='live'?' active':'');fFin.className='pill'+(F==='finished'?' active':'');}
-function setD(o){D.value=lagos(o);F=o<0?'finished':o>0?'upcoming':'all';CUR={};LAST_HTML='';syncF();pills();loadM();}
-function setF(f){F=f;CUR={};LAST_HTML='';syncF();if(LAST)showM(LAST);else loadM();}
-function prio(m){let n=(m.league.name||'').toLowerCase(),c=(m.league.country||'').toLowerCase();
-  if(n.includes('champions league'))return 1;if(n.includes('europa league'))return 2;
-  if(c==='england'&&n.includes('premier'))return 3;if(c==='spain'&&n.includes('la liga'))return 4;
-  if(c==='germany'&&n.includes('bundesliga'))return 5;if(c==='france'&&n.includes('ligue 1'))return 6;
-  if(c==='italy'&&n.includes('serie a'))return 7;if(c==='netherlands')return 8;if(c==='portugal')return 9;return 99;}
-async function loadM(){let c=MEM.m[D.value];if(c)showM(c.j);else BOX.innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';fetchM(D.value);}
-async function fetchM(date){
-  if(FETCHING)return;FETCHING=true;
-  try{let j=await get('/api?type=matches&date='+date);
-    if(!j.success){if(!MEM.m[date])BOX.innerHTML='<div class="info">Failed: '+(j.message||'')+'<br><button onclick="loadM()">Retry</button></div>';return;}
-    if(same(MEM.m[date]?.j,j)&&D.value===date&&LAST)return;
-    MEM.m[date]={j,time:Date.now()};save();if(D.value===date&&!CUR.id&&!CUR.tableLeague)showM(j);
-  }finally{FETCHING=false;}
+async function table(id,label){CUR={table:id};BOX.innerHTML='<div class="info">Loading table...</div>';
+var j=await get('/api?type=standings&league_id='+id);
+var h='<button class="pill" onclick="back()">← Back</button><h1 style="font-size:17px">'+label+'</h1>'+bet();
+var groups=(j.data&&j.data.standings)||[];
+if(!groups.length)h+='<div class="info">No table for this league</div>';
+groups.forEach(function(gr){h+='<div style="overflow-x:auto;margin:10px"><table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>Pts</th></tr>';
+(gr.table||[]).forEach(function(r){h+='<tr><td>'+r.rank+'</td><td style="text-align:left">'+logo(r.team.logo,r.team.id)+r.team.name+'</td><td>'+r.played+'</td><td>'+r.won+'</td><td>'+r.drawn+'</td><td>'+r.lost+'</td><td><b>'+r.points+'</b></td></tr>';});
+h+='</table></div>';});
+BOX.innerHTML=h;
 }
-function showM(j){
-  LAST=j;let all=(j.data?.matches||[]).filter(m=>m.home&&m.away);
-  if(F==='live')all=all.filter(m=>isLive(m.status)&&kickPassed(m.kickoff,D.value));
-  if(F==='finished')all=all.filter(isFin);
-  if(F==='upcoming')all=all.filter(m=>!isFin(m)&&!(isLive(m.status)&&kickPassed(m.kickoff,D.value)));
-  let g={};all.forEach(m=>{let k=(m.league.country||'World').toUpperCase()+' - '+fixN(m.league.country,m.league.name);(g[k]=g[k]||[]).push(m);});
-  let h='';
-  Object.keys(g).sort((a,b)=>prio(g[a][0])-prio(g[b][0])||a.localeCompare(b)).forEach(k=>{
-    let f=g[k][0],label=fixN(f.league.country,f.league.name)+' - '+f.league.country;
-    h+=betHTML()+'<div class="league-head" onclick="loadTable(\''+f.league.id+'\',\''+esc(label)+'\')"><span>'+flag(f.league.country)+k+(isCup(f.league.name)?' 🏆':'')+'</span><span class="table-pill">Table ›</span></div>';
-    g[k].forEach(m=>{
-      let fin=isFin(m),live=isLive(m.status)&&kickPassed(m.kickoff,D.value),lm=liveMin(m.status);
-      let t=live?(lm?lm+"'":'LIVE'):addH(m.kickoff||'');
-      let hs=num(m.home.score),as=num(m.away.score),sc=(fin||live)?(hs??0)+' - '+(as??0):'-';
-      h+='<div class="match-card" onclick="loadD(\''+m.id+'\',\''+m.league.id+'\',\''+esc(label)+'\',\''+(m.kickoff||'')+'\')"><div class="time-pill '+(live?'live':'')+'">'+t+'</div><div class="teams"><div class="team-row">'+logo(m.home.logo,m.home.name,m.home.id)+m.home.name+'</div><div class="team-row">'+logo(m.away.logo,m.away.name,m.away.id)+m.away.name+'</div></div><div class="score-box"><b>'+sc+'</b><br><small>'+(fin?'FT':'')+'</small></div></div>';
-    });
-  });
-  if(!all.length)h='<div class="info">No matches for this filter</div>';
-  if(h===LAST_HTML)return;LAST_HTML=h;let y=scrollY;BOX.innerHTML=h;scrollTo(0,y);
-}
-function refreshCur(){let b=document.getElementById('refreshBtn');b.textContent='↻ Updating...';setTimeout(()=>b.textContent='↻ Refresh',800);
-  if(CUR.id)fetchD(CUR.id,CUR.lid,CUR.lname,CUR.kick);
-  else if(CUR.tableLeague)fetchTable(CUR.tableLeague,CUR.tableLabel);
-  else fetchM(D.value);}
-setInterval(()=>{if(document.hidden)return;
-  if(CUR.id)fetchD(CUR.id,CUR.lid,CUR.lname,CUR.kick,true);
-  else if(!CUR.tableLeague)fetchM(D.value);
-},5000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!CUR.id&&!CUR.tableLeague)fetchM(D.value);});
-function groupsFrom(j){let d=j?.data||{},g=d.standings||[];if(!g.length&&Array.isArray(d.table))g=[{title:'Standings',table:d.table}];return g.filter(x=>x?.table?.length);}
-function fb(form){return form?String(form).replace(/[^WDL]/gi,'').toUpperCase().slice(-5).split('').map(c=>'<span class="fb f'+c+'">'+c+'</span>').join(''):'-';}
-function tableHTML(rows,title,hi){
-  let h='<div class="sec">'+(title||'Standings')+'</div><div style="overflow-x:auto;background:#111;margin:10px;border-radius:10px"><table><tr><th>#</th><th style="text-align:left">Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>G</th><th>Pts</th><th>Form</th></tr>';
-  [...rows].sort((a,b)=>a.rank-b.rank).forEach(r=>{
-    h+='<tr style="cursor:pointer;background:'+(hi&&hi.includes(String(r.team.id))?'#004d2a':'')+'" onclick="loadTeam(\''+r.team.id+'\',\''+esc(r.team.name)+'\')"><td>'+r.rank+'</td><td class="tc">'+logo(r.team.logo,r.team.name,r.team.id)+r.team.name+'</td><td>'+r.played+'</td><td>'+r.won+'</td><td>'+r.drawn+'</td><td>'+r.lost+'</td><td>'+r.goals_for+':'+r.goals_against+'</td><td><b>'+r.points+'</b></td><td>'+fb(r.form)+'</td></tr>';
-  });return h+'</table></div>';
-}
-async function loadTable(lid,label){CUR={tableLeague:lid,tableLabel:label};LAST_HTML='';document.getElementById('backBtn').style.display='inline-block';
-  let c=MEM.t[lid];if(c)renderTable(c.j,label);else BOX.innerHTML='<div class="pad"><h3>'+label+'</h3></div><div class="skel"></div>';fetchTable(lid,label);}
-async function fetchTable(lid,label){let j=await get('/api?type=standings&league_id='+lid);
-  if(j.success&&(groupsFrom(j).length||j.data?.fixtures)){MEM.t[lid]={j,time:Date.now()};save();if(CUR.tableLeague===lid)renderTable(j,label);}
-  else if(CUR.tableLeague===lid&&!MEM.t[lid])BOX.innerHTML='<div class="pad"><h3>'+label+'</h3><div class="info">No table for this league</div></div>';}
-function renderTable(j,label){
-  let d=j.data||{},h='<div class="pad"><h3>'+flag(label.split(' - ').pop())+label+'</h3>'+(d.season?'<p style="color:#aaa">Season: '+d.season+'</p>':'')+'</div>'+betHTML();
-  let gs=groupsFrom(j);
-  if(gs.length)gs.forEach(g=>h+=tableHTML(g.table,g.title));
-  else if(d.fixtures){let arr=d.fixtures.fixtures||d.fixtures.matches||d.fixtures||[];if(!Array.isArray(arr))arr=[];
-    arr.slice(0,30).forEach(m=>{h+='<div class="match-card" onclick="loadD(\''+m.id+'\',\'\',\''+esc(label)+'\',\''+(m.kickoff||'')+'\')"><div class="time-pill">'+String(m.kickoff||m.date||'').slice(0,10)+'</div><div class="teams"><div class="team-row">'+logo(m.home.logo,m.home.name,m.home.id)+m.home.name+'</div><div class="team-row">'+logo(m.away.logo,m.away.name,m.away.id)+m.away.name+'</div></div><div class="score-box"><b>'+(m.home.score!=null?m.home.score+' - '+m.away.score:'-')+'</b></div></div>';});
-    if(!arr.length)h+='<div class="info">No fixtures yet</div>';
-  }else h+='<div class="info">No table yet</div>';
-  if(h!==LAST_HTML){LAST_HTML=h;BOX.innerHTML=h;}
-}
-async function loadTeam(id,name){CUR={};LAST_HTML='';document.getElementById('backBtn').style.display='inline-block';BOX.innerHTML='<div class="pad"><h3>'+name+'</h3><p>Loading...</p></div>';
-  let [sq,mt,st]=await Promise.all([get('/api?type=team_squad&team_id='+id),get('/api?type=team_matches&team_id='+id),get('/api?type=team_standings&team_id='+id)]);
-  let h='<div class="pad"><h3>'+logo(sq.data?.team_logo,name,id)+name+'</h3></div>';
-  (st.data?.standings||[]).forEach(s=>h+=tableHTML(s.table,s.league||'Standings',[String(id)]));
-  if(sq.data?.squad){h+='<div class="sec">Squad - '+sq.data.squad.length+'</div>';
-    sq.data.squad.forEach(p=>{let pn=getName(p);if(pn)h+='<div style="padding:10px;border-bottom:1px solid #222;cursor:pointer;display:flex;gap:10px;align-items:center" onclick="loadPlayer(\''+p.id+'\',\''+esc(pn)+'\')">'+av(getImg(p))+'<span style="flex:1">'+(p.number||'')+' '+pn+' - '+(p.position||'')+'</span></div>';});}
-  (sq.data?.coaches||[]).forEach(c=>h+='<div style="padding:10px">👔 Coach: '+getName(c)+'</div>');
-  if(mt.data?.matches){h+='<div class="sec">Matches</div>';
-    mt.data.matches.slice(0,20).forEach(m=>{h+='<div class="match-card" onclick="loadD(\''+m.id+'\',\''+(m.league?.id||'')+'\',\''+esc(m.league?.name||'')+'\',\'\')"><div class="time-pill">'+String(m.date||'').slice(0,10)+'</div><div class="teams"><div class="team-row">'+logo(m.home.logo,m.home.name,m.home.id)+m.home.name+'</div><div class="team-row">'+logo(m.away.logo,m.away.name,m.away.id)+m.away.name+'</div></div><div class="score-box"><b>'+(m.home.score!=null?m.home.score+' - '+m.away.score:'-')+'</b></div></div>';});}
-  BOX.innerHTML=h;}
-async function loadPlayer(id,name){CUR={};LAST_HTML='';document.getElementById('backBtn').style.display='inline-block';BOX.innerHTML='<div class="pad"><h3>'+name+'</h3><p>Loading...</p></div>';
-  let [pl,pm]=await Promise.all([get('/api?type=player&player_id='+id),get('/api?type=player_matches&player_id='+id)]);
-  if(!pl.success){BOX.innerHTML='<div class="info">Error</div>';return;}
-  let d=pl.data,h='<div class="pad"><div style="text-align:center">'+av(getImg(d),90)+'<h3>'+getName(d)+'</h3><p>'+(d.position||'')+' • '+flag(d.nationality)+(d.nationality||'')+' • '+(d.birthdate||'')+'<br>'+(d.height||'')+' • '+(d.weight||'')+'<br><b>Value: '+(d.market_value||'-')+'</b></p></div></div>';
-  (d.clubs_career||[]).forEach(c=>{h+='<div class="sec">'+logo(c.team.logo,c.team.name,c.team.id)+getName(c.team)+' Career</div>';
-    (c.seasons||[]).forEach(s=>(s.competitions||[]).forEach(cp=>h+='<div style="padding:10px;border-bottom:1px solid #222">'+cp.league.name+' '+s.name+' - '+cp.appearances+' apps, '+cp.goals+' goals, '+cp.assists+' assists</div>'));});
-  if(pm.data?.competitions){h+='<div class="sec">Recent Matches</div>';
-    pm.data.competitions.forEach(cp=>(cp.matches||[]).slice(0,10).forEach(m=>h+='<div class="match-card" onclick="loadD(\''+m.id+'\',\'\',\'\',\'\')"><div class="time-pill">'+String(m.date||'').slice(0,10)+'</div><div class="teams"><div class="team-row">vs '+logo(m.opponent.logo,m.opponent.name,m.opponent.id)+m.opponent.name+'</div><div class="team-row">Goals: '+m.goals+' Assists: '+m.assists+'</div></div><div class="score-box"><b>'+m.score+'</b></div></div>'));}
-  BOX.innerHTML=h;}
-function icon(t){t=String(t||'').toLowerCase();return t.includes('goal')?'⚽':t.includes('yellow')?'🟨':t.includes('red')?'🟥':t.includes('sub')?'🔄':'•';}
-async function loadD(id,lid,lname,kick){document.getElementById('backBtn').style.display='inline-block';
-  let from=LAST?.data?.matches?.find(m=>String(m.id)===String(id)),c=MEM.d[id];
-  CUR={id,lid,lname,kick,tab:'summary',ht:from?.halftime,pen:from?.penalty,lineups:null};
-  if(c){CUR.j=c.j;renderD();}else BOX.innerHTML='<div class="skel"></div><div class="skel"></div>';
-  fetchD(id,lid,lname,kick,true);}
-async function fetchD(id,lid,lname,kick,bg){
-  let d1=await get('/api?type=details&match_id='+id);
-  if(!d1.success||!d1.data?.header){if(!MEM.d[id])BOX.innerHTML='<div class="info">Failed: '+(d1.message||'')+'</div>';return;}
-  if(CUR.id!==id)return;
-  if(bg&&same(MEM.d[id]?.j,d1)&&CUR.j)return;
-  MEM.d[id]={j:d1,time:Date.now()};save();CUR.j=d1;CUR.ht=d1.data.halftime||CUR.ht;CUR.pen=d1.data.penalty||CUR.pen;
-  renderD();
-}
-async function loadLin(){let j=await get('/api?type=lineups&match_id='+CUR.id);CUR.lineups=j;if(CUR.tab==='lineups'||CUR.tab==='summary'){LAST_HTML='';renderD();}}
-async function loadH2H(){let j=await get('/api?type=h2h&match_id='+CUR.id);MEM.h[CUR.id]=j;if(CUR.tab==='h2h'){LAST_HTML='';renderD();}}
-function setTab(t){CUR.tab=t;LAST_HTML='';renderD();if(t==='lineups'&&!CUR.lineups)loadLin();if(t==='h2h'&&!MEM.h[CUR.id])loadH2H();}
-function getStats(d){let sp=d.stats_pro,s=sp?.stats||sp?.statistics||(Array.isArray(sp)?sp:null)||d.stats||d.statistics||[];
-  return Array.isArray(s)?s.filter(Boolean).map(x=>({type:String(x.type||x.name||'').toLowerCase(),label:x.label||x.type||x.name||'',home:x.home??' - ',away:x.away??' - '})):[];}
-function renderD(){
-  if(!CUR.j)return;
-  let d=CUR.j.data,h=d.header,home=h.home,away=h.away;
-  if(CUR.tab==='summary'&&!CUR.lineups&&!CUR._lin){CUR._lin=true;loadLin();}
-  let fin=isFin({status:h.status}),live=isLive(h.status)&&kickPassed(CUR.kick,D.value)&&!fin;
-  let hs=(fin||live)?(num(home.score)??0):'-',as=(fin||live)?(num(away.score)??0):'-';
-  let evs=d.events||[],lm=live?liveMin(h.status):'';
-  let htH=CUR.ht?.home??evs.filter(e=>+e.time<=45&&String(e.type).includes('goal')&&(e.type==='own_goal'?e.side==='away':e.side==='home')).length;
-  let htA=CUR.ht?.away??evs.filter(e=>+e.time<=45&&String(e.type).includes('goal')&&(e.type==='own_goal'?e.side==='home':e.side==='away')).length;
-  let html='<div style="text-align:center;color:#aaa;font-size:12px"><span class="click" onclick="loadTable(\''+CUR.lid+'\',\''+esc(CUR.lname)+'\')">'+CUR.lname+' ›</span></div>';
-  html+='<div style="background:#111;padding:14px;text-align:center;margin:10px;border-radius:10px"><div style="font-size:12px;color:#aaa">'+(d.venue?d.venue.name+' • ':'')+'Ref: '+(d.referee||'-')+'</div>';
-  html+='<div style="font-size:20px;font-weight:bold;cursor:pointer" onclick="loadTeam(\''+home.id+'\',\''+esc(home.name)+'\')">'+logo(home.logo,home.name,home.id)+home.name+'</div>';
-  html+='<div style="font-size:22px;font-weight:bold;margin:8px">'+hs+' - '+as+(CUR.pen?.home!=null?' <small>(Pen '+CUR.pen.home+'-'+CUR.pen.away+')</small>':'')+'</div>';
-  html+='<div style="font-size:20px;font-weight:bold;cursor:pointer" onclick="loadTeam(\''+away.id+'\',\''+esc(away.name)+'\')">'+logo(away.logo,away.name,away.id)+away.name+'</div>';
-  if(!fin&&!live)html+='<div style="margin-top:10px;color:#00c853;font-weight:bold">⏰ Kickoff: '+addH(String(CUR.kick||'').slice(0,5))+'</div>';
-  else html+=(live?'<div style="margin-top:10px;color:#ff3b30;font-weight:bold">🔴 LIVE '+(lm?lm+"'":'')+'</div>':'')+'<div style="background:#000;border:1px solid #333;border-radius:10px;padding:12px;margin-top:10px;text-align:left"><div>Full Time: <b>'+(fin?hs+'-'+as:'-')+'</b></div><div>Half Time: <b>'+htH+'-'+htA+'</b></div></div>';
-  html+='</div><div class="tabs">'+['summary','stats','lineups','h2h'].map(t=>'<span class="'+(CUR.tab===t?'on':'')+'" onclick="setTab(\''+t+'\')">'+t[0].toUpperCase()+t.slice(1)+'</span>').join('')+'</div>';
-  if(CUR.tab==='summary'){
-    if(!evs.length)html+='<div class="info">'+(live?'🔴 LIVE — No events yet':'No events yet')+'</div>';
-    else{let srt=[...evs].sort((a,b)=>+a.time-+b.time);
-      [[srt.filter(e=>+e.time<=45),'1st Half: '+htH+'-'+htA],[srt.filter(e=>+e.time>45),'2nd Half']].forEach(([list,title])=>{
-        if(!list.length)return;html+='<div class="half">'+title+'</div>';
-        list.forEach(e=>{let dt=e.detail||{},pl=dt.player,name=getName(pl);
-          let extra='';
-          if(e.type==='substitution'){
-            let pin=dt.player_in||dt.in_player||dt.substitution?.player_in,pout=dt.player_out||dt.out_player||dt.substitution?.player_out;
-            extra='<div class="sub-out">↓ OUT: '+getName(pout)+'</div><div class="sub-in">↑ IN: '+getName(pin)+'</div>';name='';
-          }
-          if(dt.assist&&getName(dt.assist))extra+='<br><small>Assist: '+getName(dt.assist)+'</small>';
-          if(dt.is_penalty)extra+=' <small>(Penalty)</small>';
-          html+='<div class="ev '+(e.side==='away'?'away':'')+'"><b style="color:#00c853;min-width:40px">'+e.time+'\'</b>'+av(getImg(pl),28)+'<div style="flex:1"><b>'+icon(e.type)+' '+String(e.type).replace(/_/g,' ')+'</b><br><b>'+(name||(e.side==='away'?away.name:home.name))+'</b>'+extra+(dt.score?'<br><small>Score: '+dt.score+'</small>':'')+'</div></div>';
-        });
-      });}
-  }
-  if(CUR.tab==='stats'){let st=getStats(d);
-    if(!st.length)html+='<div class="info">No stats yet</div>';
-    else st.forEach(s=>{let hv=parseFloat(s.home)||0,avv=parseFloat(s.away)||0,tot=hv+avv,hp=tot?Math.round(hv/tot*100):50;
-      html+='<div style="margin:12px 10px"><div style="display:flex;justify-content:space-between;font-weight:bold"><b style="color:#00c853">'+s.home+'</b><span>'+s.label+'</span><b style="color:#e91e63">'+s.away+'</b></div><div style="display:flex;height:8px;border-radius:5px;overflow:hidden;background:#333;margin-top:5px"><div style="background:#00c853;width:'+hp+'%"></div><div style="background:#e91e63;width:'+(100-hp)+'%"></div></div></div>';});
-  }
-  if(CUR.tab==='lineups'){let L=CUR.lineups;
-    if(!L)html+='<div class="info">⏳ Loading lineups...</div>';
-    else if(!L.success)html+='<div class="info">Lineups not available yet</div>';
-    else{let dd=L.data;if(dd.formation)html+='<div class="sec">Formation: '+dd.formation.home+' - '+dd.formation.away+'</div>';
-      [['home',home.name],['away',away.name]].forEach(([side,name])=>{let t=dd[side];if(!t)return;
-        html+='<div class="sec">'+name+'</div>';if(t.coach)html+='<div class="pad">👔 Coach: '+getName(t.coach)+'</div>';
-        html+='<div style="text-align:center;color:#aaa;padding:6px">Starting XI</div>';
-        (t.starting||[]).forEach(p=>{let pn=getName(p);if(pn)html+='<div style="padding:8px;border-bottom:1px solid #222;cursor:pointer;display:flex;gap:8px;align-items:center" onclick="loadPlayer(\''+p.id+'\',\''+esc(pn)+'\')">'+av(getImg(p))+'<b style="min-width:28px">'+(p.number||'')+'</b><span style="flex:1">'+pn+'</span><small>'+(p.position||'')+'</small></div>';});
-        html+='<div style="text-align:center;color:#aaa;padding:6px">Subs</div>';
-        (t.subs||[]).forEach(p=>{let pn=getName(p);if(pn)html+='<div style="padding:8px;border-bottom:1px solid #222;cursor:pointer;display:flex;gap:8px;align-items:center" onclick="loadPlayer(\''+p.id+'\',\''+esc(pn)+'\')">'+av(getImg(p))+'<b style="min-width:28px">'+(p.number||'')+'</b><span style="flex:1">'+pn+'</span></div>';});
-      });}
-  }
-  if(CUR.tab==='h2h'){let j=MEM.h[CUR.id];
-    if(!j)html+='<div class="info">⏳ Loading H2H...</div>';
-    else if(!j.success)html+='<div class="info">No H2H data</div>';
-    else{let dd=j.data||{},s=dd.h2h_summary||{};
-      html+=betHTML()+'<div style="background:#111;border-radius:10px;padding:12px;margin:10px;text-align:center"><div style="display:flex;justify-content:space-between"><div><b style="font-size:22px">'+(s.home_wins||0)+'</b><div>'+home.name+'</div></div><div><b style="font-size:22px">'+(s.draws||0)+'</b><div>Draws</div></div><div><b style="font-size:22px">'+(s.away_wins||0)+'</b><div>'+away.name+'</div></div></div></div>';
-      [['Head to Head',dd.h2h],[home.name+' Form',dd.home_form],[away.name+' Form',dd.away_form]].forEach(([title,list])=>{
-        if(!list?.length)return;html+='<div class="sec">'+title+'</div>';
-        list.forEach(x=>html+='<div class="ev"><b style="color:#00c853;min-width:70px">'+String(x.date||'').slice(0,10)+'</b><div>'+logo(x.home.logo,x.home.name,x.home.id)+x.home.name+' <b>'+x.score+'</b> '+logo(x.away.logo,x.away.name,x.away.id)+x.away.name+'</div></div>');
-      });}
-  }
-  if(html===LAST_HTML)return;LAST_HTML=html;let y=scrollY;BOX.innerHTML=html;scrollTo(0,y);
-}
-D.value=lagos(0);pills();syncF();loadM();
-setTimeout(()=>{let c=MEM.m[lagos(0)];if(!c)return;let seen=new Set();
-  (c.j.data?.matches||[]).slice(0,8).forEach(m=>{if(m.league?.id&&!seen.has(m.league.id)){seen.add(m.league.id);
-    get('/api?type=standings&league_id='+m.league.id).then(j=>{if(j.success){MEM.t[m.league.id]={j,time:Date.now()};save();}});}});
-},1500);
+function back(){CUR=null;LASTHTML='';if(LAST)show(LAST);else load();}
+function refresh(){if(CUR&&CUR.id)fetchDetail();else load();}
+DATE=lagos(0);pills();sync();load();
+setInterval(function(){if(document.hidden)return;if(CUR&&CUR.id)fetchDetail();else if(!CUR)load();},5000);
 </script></body></html>
