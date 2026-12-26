@@ -1,5 +1,5 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Daniel Livescore</title>
-<link rel="preconnect" href="https://flagcdn.com"><link rel="dns-prefetch" href="https://live-football-api.com">
+<link rel="preconnect" href="https://flagcdn.com"><link rel="preconnect" href="https://live-football-api.com">
 <style>
 *{box-sizing:border-box}body{font-family:Arial;background:#000;color:#fff;margin:0}
 h1{color:#00c853;font-size:20px;margin:12px 10px 6px}
@@ -20,6 +20,7 @@ table{width:100%;border-collapse:collapse;background:#111;min-width:560px}th{col
 .bet{display:flex;justify-content:center;gap:10px;max-width:480px;margin:8px auto;border-radius:10px;background:#0a1e6b;padding:12px;text-decoration:none;color:#fff;font-weight:900;font-style:italic;font-size:26px}
 .stat{display:flex;justify-content:space-between;padding:12px;font-weight:bold}
 .f{display:inline-block;width:18px;height:18px;line-height:18px;border-radius:50%;font-size:11px;margin:1px}
+.odd{flex:1;background:#1a1a1a;color:#fff;text-decoration:none;padding:10px;border-radius:8px;text-align:center}
 </style></head><body>
 <h1>DANIEL LIVESCORE</h1><div id="dates"></div>
 <div style="padding:0 8px"><button class="pill active" id="fAll" onclick="setF('all')">All Games</button><button class="pill" id="fLive" onclick="setF('live')">🔴 LIVE</button><button class="pill" id="fFin" onclick="setF('finished')">Finished</button></div>
@@ -27,16 +28,16 @@ table{width:100%;border-collapse:collapse;background:#111;min-width:560px}th{col
 <div id="box"><div class="info">Loading...</div></div>
 <script>
 var BET='https://reffpa.com/L?tag=d_6455173m_14987c_livescore2ka&site=6455173&ad=14987';
-var BOX=document.getElementById('box'),DATE='',F='all',LAST=null,CUR=null,FETCHING=false,LASTHTML='',CACHE={};
-var TOP=['EUROPE - CHAMPIONS LEAGUE','EUROPE - EUROPA LEAGUE','EUROPE - CONFERENCE LEAGUE','ENGLAND - PREMIER LEAGUE','SPAIN - LA LIGA','SPAIN - LALIGA','ITALY - SERIE A','GERMANY - BUNDESLIGA','FRANCE - LIGUE 1','NETHERLANDS - EREDIVISIE','PORTUGAL - PRIMEIRA LIGA','TURKEY - SUPER LIG','TURKIYE - SÜPER LIG','BELGIUM - PRO LEAGUE','SCOTLAND - PREMIERSHIP'];
-function rank(k){var i=TOP.indexOf(k);return i>-1?i:999;}
+var BOX=document.getElementById('box'),DATE='',F='all',LAST=null,CUR=null,FETCHING=false,LASTHTML='',CACHE={},DCACHE={};
+var TOP={'EUROPE - CHAMPIONS LEAGUE':0,'EUROPE - EUROPA LEAGUE':1,'EUROPE - CONFERENCE LEAGUE':2,'ENGLAND - PREMIER LEAGUE':3,'SPAIN - LA LIGA':4,'SPAIN - LALIGA':4,'ITALY - SERIE A':5,'GERMANY - BUNDESLIGA':6,'FRANCE - LIGUE 1':7,'NETHERLANDS - EREDIVISIE':8,'PORTUGAL - PRIMEIRA LIGA':9,'TURKEY - SUPER LIG':10,'TURKIYE - SÜPER LIG':10,'BELGIUM - PRO LEAGUE':11,'SCOTLAND - PREMIERSHIP':12};
+function rank(k){return k in TOP?TOP[k]:999;}
 var FLAGS={'england':'gb-eng','scotland':'gb-sct','wales':'gb-wls','spain':'es','germany':'de','france':'fr','italy':'it','netherlands':'nl','portugal':'pt','turkey':'tr','turkiye':'tr','belgium':'be','ireland':'ie','austria':'at','switzerland':'ch','greece':'gr','croatia':'hr','serbia':'rs','bulgaria':'bg','romania':'ro','hungary':'hu','poland':'pl','czech republic':'cz','czechia':'cz','slovakia':'sk','slovenia':'si','ukraine':'ua','russia':'ru','denmark':'dk','sweden':'se','norway':'no','finland':'fi','iceland':'is','albania':'al','cyprus':'cy','israel':'il','saudi arabia':'sa','qatar':'qa','egypt':'eg','morocco':'ma','algeria':'dz','tunisia':'tn','nigeria':'ng','ghana':'gh','kenya':'ke','south africa':'za','cameroon':'cm','senegal':'sn','usa':'us','united states':'us','mexico':'mx','canada':'ca','brazil':'br','argentina':'ar','chile':'cl','colombia':'co','peru':'pe','india':'in','thailand':'th','china':'cn','japan':'jp','south korea':'kr','australia':'au','europe':'eu','world':'un'};
 function lagos(o){var p=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());var g=function(t){return +p.find(function(x){return x.type===t;}).value;};var d=new Date(g('year'),g('month')-1,g('day'));d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function esc(s){return String(s||'').replace(/['"]/g,'');}
-function logo(u,id){var s=u||(id?'https://live-football-api.com/teams/'+id+'.png':'');return s?'<img class="logo" loading="lazy" decoding="async" src="'+esc(s)+'" onerror="this.remove()"> ':'';}
-function flag(c){var cc=FLAGS[String(c||'').toLowerCase().trim()];return cc?'<img class="flag" loading="lazy" decoding="async" src="https://flagcdn.com/w40/'+cc+'.png" onerror="this.remove()"> ':'';}
+function logo(u,id){var s=u||(id?'https://live-football-api.com/teams/'+id+'.png':'');return s?'<img class="logo" width="24" height="24" loading="lazy" decoding="async" src="'+esc(s)+'" onerror="this.remove()"> ':'';}
+function flag(c){var cc=FLAGS[String(c||'').toLowerCase().trim()];return cc?'<img class="flag" width="22" height="15" loading="lazy" decoding="async" src="https://flagcdn.com/w40/'+cc+'.png" onerror="this.remove()"> ':'';}
 function bet(){return '<a class="bet" href="'+BET+'" target="_blank" rel="sponsored noopener">1X<span style="color:#00b0ff">BET</span><span style="font-size:13px;background:#00c853;padding:5px 12px;border-radius:20px;font-style:normal">Bet Now</span></a>';}
-async function get(u,cache){if(cache&&CACHE[u])return CACHE[u];try{var j=await(await fetch(u,{cache:'no-store'})).json();if(cache&&j.success)CACHE[u]=j;return j;}catch(e){return{success:false,message:e.message};}}
+async function get(u,cache){if(cache&&CACHE[u])return CACHE[u];try{var j=await(await fetch(u)).json();if(cache&&j.success)CACHE[u]=j;return j;}catch(e){return{success:false,message:e.message};}}
 function isLive(s){if(!s)return false;if(s.is_live)return true;var t=String(s.status||s.state||s).toLowerCase();return t==='live'||t==='inplay'||t==='1h'||t==='2h'||t==='ht';}
 function isFin(m){var t=String((m.status&&m.status.status)||m.status||'').toLowerCase();return t==='finished'||t==='ft'||t==='postgame'||t.indexOf('finish')>-1||t.indexOf('full')>-1;}
 function addH(t){if(!t)return '';var m=String(t).match(/(\d{1,2}):(\d{2})/);return m?String((+m[1]+1)%24).padStart(2,'0')+':'+m[2]:t;}
@@ -48,7 +49,7 @@ function setF(f){F=f;CUR=null;LASTHTML='';sync();if(LAST)show(LAST);else load();
 function sync(){fAll.className='pill'+(F==='all'?' active':'');fLive.className='pill'+(F==='live'?' active':'');fFin.className='pill'+(F==='finished'?' active':'');}
 async function load(){if(FETCHING)return;FETCHING=true;var d=DATE,j=await get('/api?type=matches&date='+d);FETCHING=false;
 if(!j.success){if(!LAST)BOX.innerHTML='<div class="info">Failed: '+(j.message||'')+'</div>';return;}
-LAST=j;try{sessionStorage.setItem('m'+d,JSON.stringify(j));}catch(e){}
+LAST=j;if(window.requestIdleCallback)requestIdleCallback(function(){try{sessionStorage.setItem('m'+d,JSON.stringify(j));}catch(e){}});
 if(!CUR&&DATE===d)show(j);}
 function show(j){var all=((j.data&&j.data.matches)||[]).filter(function(m){return m.home&&m.away&&m.league;});
 if(F==='live')all=all.filter(function(m){return isLive(m.status);});else if(F==='finished')all=all.filter(isFin);else if(F==='upcoming')all=all.filter(function(m){return !isFin(m)&&!isLive(m.status);});
@@ -58,25 +59,31 @@ var h=bet(),now=Date.now();
 keys.forEach(function(k,i){var f=g[k][0];if(i&&i%6===0)h+=bet();
 h+='<div class="league">'+flag(f.league.country)+k+'</div>';
 g[k].forEach(function(m){var fin=isFin(m),live=isLive(m.status),sc=(fin||live)?(m.home.score||0)+' - '+(m.away.score||0):'-';
-var ht=m.halftime?m.halftime.home+' - '+m.halftime.away:'';
+var ht=(m.halftime&&m.halftime.home!=null&&m.halftime.away!=null)?m.halftime.home+' - '+m.halftime.away:'';
 var min=fin?'FT':live?((m.status.display&&/\d/.test(m.status.display))?m.status.display:(m.status.minute?m.status.minute+"'":'LIVE')):addH(m.kickoff);
 h+='<div class="match" onclick="detail(\''+m.id+'\',\''+esc(k)+'\',\''+(m.kickoff||'')+'\',\''+esc(m.league.country)+'\',\''+m.league.id+'\',\''+ht+'\',\''+sc+'\','+(fin?1:0)+')"><div class="time '+(live?'live tick':'')+'" data-min="'+(live?parseInt(min)||0:0)+'" data-at="'+now+'">'+min+'</div><div class="teams"><div class="row">'+logo(m.home.logo,m.home.id)+m.home.name+'</div><div class="row">'+logo(m.away.logo,m.away.id)+m.away.name+'</div></div><div class="score"><b>'+sc+'</b></div></div>';});});
 if(!all.length)h='<div class="info">No matches</div>';
 if(h!==LASTHTML){LASTHTML=h;var y=scrollY,parts=h.split('<div class="league"');
-BOX.innerHTML=parts.slice(0,16).join('<div class="league"');scrollTo(0,y);
-if(parts.length>16)requestAnimationFrame(function(){if(LASTHTML!==h||CUR)return;
-BOX.insertAdjacentHTML('beforeend','<div class="league"'+parts.slice(16).join('<div class="league"'));});}}
-async function detail(id,label,kick,country,league,ht,sc,fin){CUR={id:id,label:label,kick:kick,country:country,league:league,ht:ht,sc:sc,fin:fin,tab:'table'};BOX.innerHTML='<div class="info">Loading...</div>';fetchDetail();loadTab('table');}
+BOX.innerHTML=parts.slice(0,9).join('<div class="league"');scrollTo(0,y);
+if(parts.length>9)requestAnimationFrame(function(){if(LASTHTML!==h||CUR)return;
+BOX.insertAdjacentHTML('beforeend','<div class="league"'+parts.slice(9).join('<div class="league"'));});}}
+async function detail(id,label,kick,country,league,ht,sc,fin){CUR={id:id,label:label,kick:kick,country:country,league:league,ht:ht,sc:sc,fin:fin,tab:'stats'};
+if(DCACHE[id]){CUR.j=DCACHE[id];renderDetail();}else BOX.innerHTML='<div class="info">Loading...</div>';
+fetchDetail();}
 async function fetchDetail(){if(!CUR||!CUR.id)return;var id=CUR.id,j=await get('/api?type=details&match_id='+id);if(!CUR||CUR.id!==id)return;
-if(!j.success||!j.data||!j.data.header){BOX.innerHTML='<div class="info">Failed to load match</div>';return;}CUR.j=j;renderDetail();}
+if(!j.success||!j.data||!j.data.header){if(!CUR.j)BOX.innerHTML='<div class="info">Failed to load match</div>';return;}CUR.j=j;DCACHE[id]=j;renderDetail();}
 function setTab(t){CUR.tab=t;renderDetail();if(t!=='stats'&&!CUR[t])loadTab(t);}
 async function loadTab(t){if(!CUR)return;var id=CUR.id;
 var j=t==='table'?await get('/api?type=standings&league_id='+CUR.league,true):await get('/api?type='+t+'&match_id='+id,true);
 if(!CUR||CUR.id!==id)return;CUR[t]=j;if(CUR.tab===t)renderDetail();}
 function playerRow(p){return '<div class="pl">'+logo(p.image)+'<b>'+(p.number||'')+'</b><span style="flex:1">'+(p.name||'')+' <small style="color:#aaa">'+(p.position||'')+'</small></span>'+(p.rating?'<b style="color:#00c853">'+p.rating+'</b>':'')+'</div>';}
 function renderDetail(){if(!CUR.j)return;var d=CUR.j.data,hd=d.header,home=hd.home,away=hd.away,fin=isFin({status:hd.status})||CUR.fin,live=isLive(hd.status)&&!fin;
-var score=(home.score!=null&&away.score!=null&&(home.score||away.score))?(home.score+' - '+away.score):(CUR.sc&&CUR.sc!=='-'?CUR.sc:((fin||live)?(home.score||0)+' - '+(away.score||0):'-'));
-var ht=CUR.ht||(d.halftime?d.halftime.home+' - '+d.halftime.away:'')||(hd.halftime?hd.halftime.home+' - '+hd.halftime.away:'');
+var score=!(fin||live)?'-':((home.score!=null&&away.score!=null&&(home.score||away.score))?(home.score+' - '+away.score):(CUR.sc&&CUR.sc!=='-'?CUR.sc:(home.score||0)+' - '+(away.score||0)));
+var ht='';
+if(CUR.ht&&CUR.ht.indexOf('null')===-1)ht=CUR.ht;
+else if(d.halftime&&d.halftime.home!=null&&d.halftime.away!=null)ht=d.halftime.home+' - '+d.halftime.away;
+else if(hd.halftime&&hd.halftime.home!=null&&hd.halftime.away!=null)ht=hd.halftime.home+' - '+hd.halftime.away;
+if(!fin&&!live)ht='';
 var h='<button class="pill" onclick="back()">← Back</button><div style="background:#111;padding:16px;text-align:center;margin:10px;border-radius:10px">';
 h+='<div style="color:#aaa;font-size:12px">'+flag(CUR.country)+CUR.label+'</div>';
 h+='<div style="font-size:20px;font-weight:bold;margin-top:8px">'+logo(home.logo,home.id)+home.name+'</div>';
@@ -92,8 +99,15 @@ var meta=[];if(d.venue&&d.venue.name)meta.push('🏟 '+d.venue.name);if(d.refere
 if(d.tv_channels&&d.tv_channels.length)meta.push('📺 '+d.tv_channels.join(', '));
 if(meta.length)h+='<div style="color:#aaa;font-size:13px;margin-top:10px">'+meta.join(' · ')+'</div>';
 if(d.player_of_the_match)h+='<div style="margin-top:10px">⭐ Player of the match: <b>'+d.player_of_the_match.name+'</b>'+(d.player_of_the_match.rating?' ('+d.player_of_the_match.rating+')':'')+'</div>';
+var od=d.odds||hd.odds||d.odd||null;
+if(od){var o1=od.home||od['1']||od.home_win||'-',ox=od.draw||od['X']||od.x||'-',o2=od.away||od['2']||od.away_win||'-';
+h+='<div style="display:flex;gap:8px;margin-top:14px">'
++'<a class="odd" href="'+BET+'" target="_blank" rel="sponsored noopener"><small style="color:#aaa">1</small><br><b style="color:#00c853">'+o1+'</b></a>'
++'<a class="odd" href="'+BET+'" target="_blank" rel="sponsored noopener"><small style="color:#aaa">X</small><br><b style="color:#00c853">'+ox+'</b></a>'
++'<a class="odd" href="'+BET+'" target="_blank" rel="sponsored noopener"><small style="color:#aaa">2</small><br><b style="color:#00c853">'+o2+'</b></a></div>';}
+else h+='<div style="margin-top:14px">'+bet()+'</div>';
 h+='</div><div class="tabs">';
-['table','stats','lineups','injuries','officials','h2h'].forEach(function(t){h+='<span class="'+(CUR.tab===t?'on':'')+'" onclick="setTab(\''+t+'\')">'+t+'</span>';});
+['stats','table','lineups','injuries','officials','h2h'].forEach(function(t){h+='<span class="'+(CUR.tab===t?'on':'')+'" onclick="setTab(\''+t+'\')">'+t+'</span>';});
 h+='</div>';
 if(CUR.tab==='table'){var T=CUR.table;
 if(!T)h+='<div class="info">Loading table...</div>';
@@ -138,14 +152,14 @@ b.textContent='↻ Refresh';}
 DATE=lagos(0);pills();sync();
 try{var c0=JSON.parse(sessionStorage.getItem('m'+DATE));if(c0){LAST=c0;show(c0);}}catch(e){}
 load();
-setInterval(function(){document.querySelectorAll('.tick').forEach(function(el){
+setInterval(function(){if(document.hidden)return;document.querySelectorAll('.tick').forEach(function(el){
 var base=+el.dataset.min;if(!base)return;
 var m=base+Math.floor((Date.now()-+el.dataset.at)/60000);
-el.textContent=(m>90?'90+':m)+"'";});},1000);
+el.textContent=(m>90?'90+':m)+"'";});},15000);
 (function loop(){
 var hasLive=LAST&&LAST.data&&LAST.data.matches&&LAST.data.matches.some(function(m){return isLive(m.status);});
 setTimeout(async function(){
 if(!document.hidden){if(CUR&&CUR.id)await fetchDetail();else if(!CUR)await load();}
-loop();},hasLive||CUR?10000:30000);})();
+loop();},hasLive||CUR?15000:60000);})();
 document.addEventListener('visibilitychange',function(){if(!document.hidden)refresh();});
 </script></body></html>
