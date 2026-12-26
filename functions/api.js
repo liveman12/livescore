@@ -1,4 +1,4 @@
-// functions/api.js - Daniel Livescore proxy - v5 FAST
+// functions/api.js - Daniel Livescore proxy - v6 FIXED
 const UPSTREAM = "https://live-football-api.com/api/v1";
 const inflight = new Map();
 
@@ -10,14 +10,11 @@ function json(data, status = 200, cacheSeconds = 0) {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
-      "Cache-Control": cacheSeconds > 0
-        ? `public, max-age=${cacheSeconds}, s-maxage=${cacheSeconds}`
-        : "no-store",
+      "Cache-Control": cacheSeconds > 0 ? "public, max-age=" + cacheSeconds + ", s-maxage=" + cacheSeconds : "no-store",
       "x-cached-at": String(Date.now())
     }
   });
 }
-
 async function callAPI(path, env, ms = 3500) {
   const key = env.LIVE_FOOTBALL_API_KEY || env.API_KEY || "";
   if (!key) return { success: false, message: "Missing API key" };
@@ -31,13 +28,10 @@ async function callAPI(path, env, ms = 3500) {
       signal: c.signal
     });
     const t = await r.text();
-    try { return JSON.parse(t); }
-    catch { return { success: false, message: "Bad JSON from upstream" }; }
-  } catch (e) {
-    return { success: false, message: "Upstream timeout: " + e.message };
-  } finally { clearTimeout(to); }
+    try { return JSON.parse(t); } catch { return { success: false, message: "Bad JSON from upstream" }; }
+  } catch (e) { return { success: false, message: "Upstream timeout: " + e.message }; }
+  finally { clearTimeout(to); }
 }
-
 function hasKickoffPassed(m) {
   try {
     let kick = m.kickoff || m.time || m.start_time || "";
@@ -59,26 +53,20 @@ function normalizeMatch(m) {
   if (!m) return m;
   if (typeof m.status === "string") {
     let low = m.status.toLowerCase();
-    m.status = { status: m.status, display: m.status, minute: null,
-      is_live: ["live","inplay","in play","1h","2h","ht"].includes(low) };
+    m.status = { status: m.status, display: m.status, minute: null, is_live: ["live","inplay","in play","1h","2h","ht"].includes(low) };
   }
   let st = m.status;
   if (st && typeof st === "object") {
     if (isFinished(st)) { st.is_live = false; st.minute = null; }
-    else if (st.is_live === true && !hasKickoffPassed(m)) {
-      st.is_live = false; st.minute = null; st.status = "notstarted"; st.display = m.kickoff || st.display;
-    }
+    else if (st.is_live === true && !hasKickoffPassed(m)) { st.is_live = false; st.minute = null; st.status = "notstarted"; st.display = m.kickoff || st.display; }
     let s = String(st.status || st.state || st.display || "").toLowerCase();
-    if (s.includes("notstart") || s.includes("sched") || s.includes("upcoming") || s === "ns") {
-      st.is_live = false; st.minute = null;
-    }
+    if (s.includes("notstart") || s.includes("sched") || s.includes("upcoming") || s === "ns") { st.is_live = false; st.minute = null; }
   }
   let live = st && st.is_live === true, fin = isFinished(st);
   for (let side of ["home", "away"]) {
     if (m[side] && typeof m[side] === "object") {
-      if (m[side].score == null || m[side].score === "" || m[side].score === "null") {
-        if (live || fin) m[side].score = 0;
-      } else m[side].score = Number(m[side].score);
+      if (m[side].score == null || m[side].score === "" || m[side].score === "null") { if (live || fin) m[side].score = 0; }
+      else m[side].score = Number(m[side].score);
       if (m[side].score == null && m.score && m.score[side] != null) m[side].score = m.score[side];
     }
   }
@@ -144,48 +132,53 @@ function buildTable(f) {
     return { success:true, data:{ standings:[{title:"Standings - Built from Results", table:rows}], season:"", built_from_fixtures:true } };
   } catch { return null; }
 }
-
-// Proper cache: fresh cache = NO upstream call. Single-flight stops stampede.
-async function cached(request, ctx, ttl, fetcher) {
-  const url = new URL(request.url);
-  url.searchParams.delete("_t");
-  const keyReq = new Request(url.toString(), { method: "GET" });
-  const cache = caches.default;
-  const hit = await cache.match(keyReq);
-  if (hit) {
-    const age = (Date.now() - Number(hit.headers.get("x-cached-at") || 0)) / 1000;
-    if (age < ttl) return hit;
-  }
-  const k = url.toString();
-  if (inflight.has(k)) {
-    const shared = await inflight.get(k);
-    return shared.clone();
-  }
-  const job = (async () => {
-    const fresh = await fetcher();
-    if (fresh && fresh.ok) ctx.waitUntil(cache.put(keyReq, fresh.clone()));
-    return fresh;
-  })();
-  inflight.set(k, job);
-  try { return (await job).clone(); }
-  finally { inflight.delete(k); }
+function makeResp(text, ttl) {
+  return new Response(text, { headers: {
+    "Content-Type": "application/json",
+    "Access-Control-Allow-Origin": "*",
+    "Cache-Control": "public, max-age=" + ttl + ", s-maxage=" + ttl,
+    "x-cached-at": String(Date.now())
+  }});
 }
-
-// Separate long cache for expensive stats_pro (5 credits)
-async function cachedStats(match_id, lang, env, ctx) {
-  const keyReq = new Request("https://cache.local/stats_pro/" + encodeURIComponent(match_id) + "?lang=" + lang);
-  const cache = caches.default;
-  const hit = await cache.match(keyReq);
-  if (hit && (Date.now() - Number(hit.headers.get("x-cached-at") || 0)) < 60000) {
-    return await hit.clone().json().catch(() => null);
+async function cached(request, waitUntil, ttl, fetcher) {
+  try {
+    const url = new URL(request.url);
+    url.searchParams.delete("_t");
+    const keyReq = new Request(url.toString(), { method: "GET" });
+    const cache = caches.default;
+    const hit = await cache.match(keyReq);
+    if (hit && (Date.now() - Number(hit.headers.get("x-cached-at") || 0)) / 1000 < ttl) return hit;
+    const k = url.toString();
+    if (!inflight.has(k)) {
+      inflight.set(k, (async () => {
+        const fresh = await fetcher();
+        const text = await fresh.text();
+        if (fresh.ok) { try { waitUntil(cache.put(keyReq, makeResp(text, ttl))); } catch (e) {} }
+        return text;
+      })());
+    }
+    try { return makeResp(await inflight.get(k), ttl); }
+    finally { inflight.delete(k); }
+  } catch (e) {
+    return json({ success: false, message: "Cache error: " + e.message }, 500);
   }
-  const sp = await callAPI("/match_stats_pro?match_id=" + encodeURIComponent(match_id) + "&lang=" + lang, env, 3000).catch(() => null);
-  if (sp?.success) ctx.waitUntil(cache.put(keyReq, json(sp, 200, 60)));
-  return sp;
 }
-
+async function cachedStats(match_id, lang, env, waitUntil) {
+  try {
+    const keyReq = new Request("https://cache.local/stats_pro/" + encodeURIComponent(match_id) + "?lang=" + lang);
+    const cache = caches.default;
+    const hit = await cache.match(keyReq);
+    if (hit && (Date.now() - Number(hit.headers.get("x-cached-at") || 0)) < 60000) {
+      return await hit.json().catch(() => null);
+    }
+    const sp = await callAPI("/match_stats_pro?match_id=" + encodeURIComponent(match_id) + "&lang=" + lang, env, 3000).catch(() => null);
+    if (sp?.success) { try { waitUntil(cache.put(keyReq, json(sp, 200, 60))); } catch (e) {} }
+    return sp;
+  } catch (e) { return null; }
+}
 export async function onRequest(context) {
-  const { request, env, ctx } = context;
+  const { request, env } = context;
+  const waitUntil = context.waitUntil ? context.waitUntil.bind(context) : (p) => { p.catch(() => {}); };
   if (request.method === "OPTIONS") return json({ ok: true });
   const url = new URL(request.url);
   const type = url.searchParams.get("type") || "matches";
@@ -200,11 +193,9 @@ export async function onRequest(context) {
   const q = url.searchParams.get("q") || url.searchParams.get("query") || "";
   const lang = url.searchParams.get("lang") || "en";
   const enc = encodeURIComponent;
-
   try {
     if (type === "matches") {
-      // 5s cache, only 2 upstream calls (duplicate matches_live removed)
-      return cached(request, ctx, 5, async () => {
+      return await cached(request, waitUntil, 5, async () => {
         const [j, live] = await Promise.all([
           callAPI("/matches?date=" + enc(date) + "&lang=" + lang, env),
           callAPI("/live_scores?lang=" + lang, env, 3000).catch(() => ({ success:false }))
@@ -214,20 +205,17 @@ export async function onRequest(context) {
       });
     }
     if (type === "details") {
-      // 5s cache for all fans + stats_pro cached 60s separately
-      return cached(request, ctx, 5, async () => {
+      return await cached(request, waitUntil, 5, async () => {
         const [d1, sp] = await Promise.all([
           callAPI("/live_match_details?match_id=" + enc(match_id) + "&lang=" + lang, env),
-          cachedStats(match_id, lang, env, ctx)
+          cachedStats(match_id, lang, env, waitUntil)
         ]);
         if (d1?.success && d1.data) {
           let h = d1.data.header;
           if (h) {
             let st = h.status, fin = isFinished(st);
             if (fin && st && typeof st === "object") { st.is_live = false; st.minute = null; }
-            else if (st?.is_live === true && !hasKickoffPassed({ kickoff: h.kickoff || d1.data.kickoff || "", date: d1.data.date || date })) {
-              st.is_live = false; st.minute = null;
-            }
+            else if (st?.is_live === true && !hasKickoffPassed({ kickoff: h.kickoff || d1.data.kickoff || "", date: d1.data.date || date })) { st.is_live = false; st.minute = null; }
             let live = st?.is_live === true;
             if (h.home && h.home.score == null && (live || fin)) h.home.score = 0;
             if (h.away && h.away.score == null && (live || fin)) h.away.score = 0;
@@ -238,9 +226,9 @@ export async function onRequest(context) {
         return json(d1, 200, 5);
       });
     }
-    if (type === "lineups") return cached(request, ctx, 60, async () =>
+    if (type === "lineups") return await cached(request, waitUntil, 60, async () =>
       json(await callAPI("/lineups?match_id=" + enc(match_id) + "&lang=" + lang, env), 200, 60));
-    if (type === "standings") return cached(request, ctx, 60, async () => {
+    if (type === "standings") return await cached(request, waitUntil, 60, async () => {
       let p = "/league_standings?league_id=" + enc(league_id) + "&lang=" + lang + (season ? "&season=" + enc(season) : "");
       let j = await callAPI(p, env);
       if (j.success && groupsFromApi(j).length) return json(j, 200, 60);
@@ -250,29 +238,28 @@ export async function onRequest(context) {
       if (f?.success) return json({ success:true, data:{ standings:[], fixtures:f.data, is_cup_or_fallback:true, season } }, 200, 60);
       return json(j, 200, 60);
     });
-
     const routes = {
-      live:          [5,   "/live_scores?lang=" + lang],
-      h2h:           [300, "/h2h?match_id=" + enc(match_id) + "&lang=" + lang],
-      injuries:      [60,  "/injuries?match_id=" + enc(match_id) + "&lang=" + lang],
-      officials:     [300, "/officials?match_id=" + enc(match_id) + "&lang=" + lang],
-      referee:       [300, "/referee?referee_id=" + enc(referee_id) + "&lang=" + lang],
-      leagues:       [3600,"/leagues?lang=" + lang],
-      fixtures:      [60,  "/league_fixtures?league_id=" + enc(league_id) + "&lang=" + lang + (season ? "&season=" + enc(season) : "") + (week ? "&week=" + enc(week) : "")],
-      team_matches:  [60,  "/team_matches?team_id=" + enc(team_id) + "&lang=" + lang + (season ? "&season=" + enc(season) : "")],
-      team_squad:    [3600,"/team_squad?team_id=" + enc(team_id) + "&lang=" + lang + (season ? "&season=" + enc(season) : "")],
-      team_standings:[60,  "/team_standings?team_id=" + enc(team_id) + "&lang=" + lang],
-      player:        [3600,"/player?player_id=" + enc(player_id) + "&lang=" + lang],
-      player_matches:[300, "/player_matches?player_id=" + enc(player_id) + "&lang=" + lang + (team_id ? "&team_id=" + enc(team_id) : "") + (season ? "&season=" + enc(season) : "")],
-      team_search:   [300, "/team_search?q=" + enc(q) + "&lang=" + lang],
-      player_search: [300, "/player_search?q=" + enc(q) + "&lang=" + lang],
+      live: [5, "/live_scores?lang=" + lang],
+      h2h: [300, "/h2h?match_id=" + enc(match_id) + "&lang=" + lang],
+      injuries: [60, "/injuries?match_id=" + enc(match_id) + "&lang=" + lang],
+      officials: [300, "/officials?match_id=" + enc(match_id) + "&lang=" + lang],
+      referee: [300, "/referee?referee_id=" + enc(referee_id) + "&lang=" + lang],
+      leagues: [3600, "/leagues?lang=" + lang],
+      fixtures: [60, "/league_fixtures?league_id=" + enc(league_id) + "&lang=" + lang + (season ? "&season=" + enc(season) : "") + (week ? "&week=" + enc(week) : "")],
+      team_matches: [60, "/team_matches?team_id=" + enc(team_id) + "&lang=" + lang + (season ? "&season=" + enc(season) : "")],
+      team_squad: [3600, "/team_squad?team_id=" + enc(team_id) + "&lang=" + lang + (season ? "&season=" + enc(season) : "")],
+      team_standings: [60, "/team_standings?team_id=" + enc(team_id) + "&lang=" + lang],
+      player: [3600, "/player?player_id=" + enc(player_id) + "&lang=" + lang],
+      player_matches: [300, "/player_matches?player_id=" + enc(player_id) + "&lang=" + lang + (team_id ? "&team_id=" + enc(team_id) : "") + (season ? "&season=" + enc(season) : "")],
+      team_search: [300, "/team_search?q=" + enc(q) + "&lang=" + lang],
+      player_search: [300, "/player_search?q=" + enc(q) + "&lang=" + lang]
     };
     if (routes[type]) {
       const [ttl, path] = routes[type];
-      return cached(request, ctx, ttl, async () => json(normalizeList(await callAPI(path, env)), 200, ttl));
+      return await cached(request, waitUntil, ttl, async () => json(normalizeList(await callAPI(path, env)), 200, ttl));
     }
     if (type === "stats_pro") {
-      const sp = await cachedStats(match_id, lang, env, ctx);
+      const sp = await cachedStats(match_id, lang, env, waitUntil);
       return json(sp || { success:false, message:"No stats" }, 200, 60);
     }
     return json({ success:false, message:"Unknown type: " + type }, 400);
