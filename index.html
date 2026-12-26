@@ -60,13 +60,13 @@ h+='<div class="league">'+flag(f.league.country)+k+'</div>';
 g[k].forEach(function(m){var fin=isFin(m),live=isLive(m.status),sc=(fin||live)?(m.home.score||0)+' - '+(m.away.score||0):'-';
 var ht=m.halftime?m.halftime.home+' - '+m.halftime.away:'';
 var min=fin?'FT':live?((m.status.display&&/\d/.test(m.status.display))?m.status.display:(m.status.minute?m.status.minute+"'":'LIVE')):addH(m.kickoff);
-h+='<div class="match" onclick="detail(\''+m.id+'\',\''+esc(k)+'\',\''+(m.kickoff||'')+'\',\''+esc(m.league.country)+'\',\''+m.league.id+'\',\''+ht+'\')"><div class="time '+(live?'live tick':'')+'" data-min="'+(live?parseInt(min)||0:0)+'" data-at="'+now+'">'+min+'</div><div class="teams"><div class="row">'+logo(m.home.logo,m.home.id)+m.home.name+'</div><div class="row">'+logo(m.away.logo,m.away.id)+m.away.name+'</div></div><div class="score"><b>'+sc+'</b></div></div>';});});
+h+='<div class="match" onclick="detail(\''+m.id+'\',\''+esc(k)+'\',\''+(m.kickoff||'')+'\',\''+esc(m.league.country)+'\',\''+m.league.id+'\',\''+ht+'\',\''+sc+'\','+(fin?1:0)+')"><div class="time '+(live?'live tick':'')+'" data-min="'+(live?parseInt(min)||0:0)+'" data-at="'+now+'">'+min+'</div><div class="teams"><div class="row">'+logo(m.home.logo,m.home.id)+m.home.name+'</div><div class="row">'+logo(m.away.logo,m.away.id)+m.away.name+'</div></div><div class="score"><b>'+sc+'</b></div></div>';});});
 if(!all.length)h='<div class="info">No matches</div>';
 if(h!==LASTHTML){LASTHTML=h;var y=scrollY,parts=h.split('<div class="league"');
 BOX.innerHTML=parts.slice(0,16).join('<div class="league"');scrollTo(0,y);
 if(parts.length>16)requestAnimationFrame(function(){if(LASTHTML!==h||CUR)return;
 BOX.insertAdjacentHTML('beforeend','<div class="league"'+parts.slice(16).join('<div class="league"'));});}}
-async function detail(id,label,kick,country,league,ht){CUR={id:id,label:label,kick:kick,country:country,league:league,ht:ht,tab:'table'};BOX.innerHTML='<div class="info">Loading...</div>';fetchDetail();loadTab('table');}
+async function detail(id,label,kick,country,league,ht,sc,fin){CUR={id:id,label:label,kick:kick,country:country,league:league,ht:ht,sc:sc,fin:fin,tab:'table'};BOX.innerHTML='<div class="info">Loading...</div>';fetchDetail();loadTab('table');}
 async function fetchDetail(){if(!CUR||!CUR.id)return;var id=CUR.id,j=await get('/api?type=details&match_id='+id);if(!CUR||CUR.id!==id)return;
 if(!j.success||!j.data||!j.data.header){BOX.innerHTML='<div class="info">Failed to load match</div>';return;}CUR.j=j;renderDetail();}
 function setTab(t){CUR.tab=t;renderDetail();if(t!=='stats'&&!CUR[t])loadTab(t);}
@@ -74,14 +74,15 @@ async function loadTab(t){if(!CUR)return;var id=CUR.id;
 var j=t==='table'?await get('/api?type=standings&league_id='+CUR.league,true):await get('/api?type='+t+'&match_id='+id,true);
 if(!CUR||CUR.id!==id)return;CUR[t]=j;if(CUR.tab===t)renderDetail();}
 function playerRow(p){return '<div class="pl">'+logo(p.image)+'<b>'+(p.number||'')+'</b><span style="flex:1">'+(p.name||'')+' <small style="color:#aaa">'+(p.position||'')+'</small></span>'+(p.rating?'<b style="color:#00c853">'+p.rating+'</b>':'')+'</div>';}
-function renderDetail(){if(!CUR.j)return;var d=CUR.j.data,hd=d.header,home=hd.home,away=hd.away,fin=isFin({status:hd.status}),live=isLive(hd.status)&&!fin;
+function renderDetail(){if(!CUR.j)return;var d=CUR.j.data,hd=d.header,home=hd.home,away=hd.away,fin=isFin({status:hd.status})||CUR.fin,live=isLive(hd.status)&&!fin;
+var score=(home.score!=null&&away.score!=null&&(home.score||away.score))?(home.score+' - '+away.score):(CUR.sc&&CUR.sc!=='-'?CUR.sc:((fin||live)?(home.score||0)+' - '+(away.score||0):'-'));
 var ht=CUR.ht||(d.halftime?d.halftime.home+' - '+d.halftime.away:'')||(hd.halftime?hd.halftime.home+' - '+hd.halftime.away:'');
 var h='<button class="pill" onclick="back()">← Back</button><div style="background:#111;padding:16px;text-align:center;margin:10px;border-radius:10px">';
 h+='<div style="color:#aaa;font-size:12px">'+flag(CUR.country)+CUR.label+'</div>';
 h+='<div style="font-size:20px;font-weight:bold;margin-top:8px">'+logo(home.logo,home.id)+home.name+'</div>';
-h+='<div style="font-size:24px;font-weight:bold;margin:8px">'+((fin||live)?(home.score||0)+' - '+(away.score||0):'-')+'</div>';
+h+='<div style="font-size:24px;font-weight:bold;margin:8px">'+score+'</div>';
 h+='<div style="font-size:20px;font-weight:bold">'+logo(away.logo,away.id)+away.name+'</div>';
-if(fin)h+='<div style="margin-top:12px;font-weight:bold">FT &nbsp; '+(home.score||0)+' - '+(away.score||0)+'</div>';
+if(fin)h+='<div style="margin-top:12px;font-weight:bold">FT &nbsp; '+score+'</div>';
 if(ht)h+='<div style="margin-top:6px;color:#aaa;font-weight:bold">HT &nbsp; '+ht+'</div>';
 h+=live?'<div style="color:#ff3b30;font-weight:bold;margin-top:10px">🔴 LIVE '+((hd.status.display&&/\d/.test(hd.status.display))?hd.status.display:(hd.status.minute?hd.status.minute+"'":''))+'</div>':fin?'':'<div style="color:#00c853;font-weight:bold;margin-top:10px">Kickoff: '+addH(CUR.kick)+'</div>';
 var meta=[];if(d.venue&&d.venue.name)meta.push('🏟 '+d.venue.name);if(d.referee)meta.push('Ref: '+d.referee);
