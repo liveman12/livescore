@@ -67,9 +67,9 @@ if(h!==LASTHTML){LASTHTML=h;var y=scrollY,parts=h.split('<div class="league"');
 BOX.innerHTML=parts.slice(0,9).join('<div class="league"');scrollTo(0,y);
 if(parts.length>9)requestAnimationFrame(function(){if(LASTHTML!==h||CUR)return;
 BOX.insertAdjacentHTML('beforeend','<div class="league"'+parts.slice(9).join('<div class="league"'));});}}
-async function detail(id,label,kick,country,league,ht,sc,fin){CUR={id:id,label:label,kick:kick,country:country,league:league,ht:ht,sc:sc,fin:fin,tab:'stats'};
+async function detail(id,label,kick,country,league,ht,sc,fin){CUR={id:id,label:label,kick:kick,country:country,league:league,ht:ht,sc:sc,fin:fin,tab:'table'};
 if(DCACHE[id]){CUR.j=DCACHE[id];renderDetail();}else BOX.innerHTML='<div class="info">Loading...</div>';
-fetchDetail();}
+fetchDetail();loadTab('table');}
 async function fetchDetail(){if(!CUR||!CUR.id)return;var id=CUR.id,j=await get('/api?type=details&match_id='+id);if(!CUR||CUR.id!==id)return;
 if(!j.success||!j.data||!j.data.header){if(!CUR.j)BOX.innerHTML='<div class="info">Failed to load match</div>';return;}CUR.j=j;DCACHE[id]=j;renderDetail();}
 function setTab(t){CUR.tab=t;renderDetail();if(t!=='stats'&&!CUR[t])loadTab(t);}
@@ -107,7 +107,7 @@ h+='<div style="display:flex;gap:8px;margin-top:14px">'
 +'<a class="odd" href="'+BET+'" target="_blank" rel="sponsored noopener"><small style="color:#aaa">2</small><br><b style="color:#00c853">'+o2+'</b></a></div>';}
 else h+='<div style="margin-top:14px">'+bet()+'</div>';
 h+='</div><div class="tabs">';
-['stats','table','lineups','injuries','officials','h2h'].forEach(function(t){h+='<span class="'+(CUR.tab===t?'on':'')+'" onclick="setTab(\''+t+'\')">'+t+'</span>';});
+['table','stats','lineups','injuries','officials','h2h'].forEach(function(t){h+='<span class="'+(CUR.tab===t?'on':'')+'" onclick="setTab(\''+t+'\')">'+t+'</span>';});
 h+='</div>';
 if(CUR.tab==='table'){var T=CUR.table;
 if(!T)h+='<div class="info">Loading table...</div>';
