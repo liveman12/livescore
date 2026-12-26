@@ -68,11 +68,12 @@ BOX.innerHTML=parts.slice(0,9).join('<div class="league"');scrollTo(0,y);
 if(parts.length>9)requestAnimationFrame(function(){if(LASTHTML!==h||CUR)return;
 BOX.insertAdjacentHTML('beforeend','<div class="league"'+parts.slice(9).join('<div class="league"'));});}}
 async function detail(id,label,kick,country,league,ht,sc,fin){CUR={id:id,label:label,kick:kick,country:country,league:league,ht:ht,sc:sc,fin:fin,tab:'table'};
+history.pushState({v:'detail',tab:'table'},'');
 if(DCACHE[id]){CUR.j=DCACHE[id];renderDetail();}else BOX.innerHTML='<div class="info">Loading...</div>';
 fetchDetail();loadTab('table');}
 async function fetchDetail(){if(!CUR||!CUR.id)return;var id=CUR.id,j=await get('/api?type=details&match_id='+id);if(!CUR||CUR.id!==id)return;
 if(!j.success||!j.data||!j.data.header){if(!CUR.j)BOX.innerHTML='<div class="info">Failed to load match</div>';return;}CUR.j=j;DCACHE[id]=j;renderDetail();}
-function setTab(t){CUR.tab=t;renderDetail();if(t!=='stats'&&!CUR[t])loadTab(t);}
+function setTab(t){if(CUR.tab===t)return;CUR.tab=t;history.pushState({v:'detail',tab:t},'');renderDetail();if(t!=='stats'&&!CUR[t])loadTab(t);}
 async function loadTab(t){if(!CUR)return;var id=CUR.id;
 var j=t==='table'?await get('/api?type=standings&league_id='+CUR.league,true):await get('/api?type='+t+'&match_id='+id,true);
 if(!CUR||CUR.id!==id)return;CUR[t]=j;if(CUR.tab===t)renderDetail();}
@@ -145,11 +146,16 @@ h+='<div class="half">'+(pair[1]?pair[1].name+' form':'Head to Head')+'</div>';
 h+=list.map(function(x){return '<div class="ev"><b style="color:#00c853">'+String(x.date||'').slice(0,10)+'</b><div>'+logo(x.home.logo,x.home.id)+x.home.name+' <b>'+x.score+'</b> '+logo(x.away.logo,x.away.id)+x.away.name+'</div></div>';}).join('');});
 if(!(j.data.h2h||[]).length)h+='<div class="info">No H2H history</div>';}}
 if(h!==CUR.html){CUR.html=h;BOX.innerHTML=h;}}
-function back(){CUR=null;LASTHTML='';if(LAST)show(LAST);else load();}
+function back(){history.back();}
+function goList(){CUR=null;LASTHTML='';if(LAST)show(LAST);else load();}
+window.onpopstate=function(e){var s=e.state;
+if(s&&s.v==='detail'&&CUR){CUR.tab=s.tab||'table';CUR.html='';renderDetail();if(CUR.tab!=='stats'&&!CUR[CUR.tab])loadTab(CUR.tab);}
+else goList();};
 async function refresh(){var b=document.getElementById('rbtn');b.textContent='↻ Refreshing...';
 LASTHTML='';if(CUR&&CUR.id){CUR.html='';await fetchDetail();}else await load();
 b.textContent='↻ Refresh';}
 DATE=lagos(0);pills();sync();
+history.replaceState({v:'list'},'');
 try{var c0=JSON.parse(sessionStorage.getItem('m'+DATE));if(c0){LAST=c0;show(c0);}}catch(e){}
 load();
 setInterval(function(){if(document.hidden)return;document.querySelectorAll('.tick').forEach(function(el){
