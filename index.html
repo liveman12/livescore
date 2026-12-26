@@ -6,7 +6,7 @@ h1{color:#00c853;font-size:20px;margin:12px 10px 6px}
 .pill{background:#1a1a1a;color:#fff;border:0;border-radius:20px;padding:10px 14px;font-weight:bold;margin:3px}.pill.active{background:#00c853}
 .big{width:calc(100% - 20px);margin:6px 10px;padding:14px;border:0;border-radius:10px;background:#00c853;color:#fff;font-weight:bold;font-size:16px}
 #dates{display:flex;overflow-x:auto;padding:0 8px;white-space:nowrap}
-.league{background:#00c853;padding:10px;font-weight:bold;margin-top:12px;display:flex;justify-content:space-between;text-transform:uppercase}
+.league{background:#00c853;padding:10px;font-weight:bold;margin-top:12px;text-transform:uppercase}
 .match{background:#111;border-bottom:1px solid #222;padding:12px;display:flex;gap:10px;align-items:center;content-visibility:auto;contain-intrinsic-size:70px}
 .time{border:2px solid #00c853;border-radius:20px;padding:8px;min-width:58px;text-align:center;font-weight:bold}.live{color:#ff3b30;border-color:#ff3b30}
 .teams{flex:1;min-width:0}.row{padding:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.score{min-width:70px;text-align:center}
@@ -29,9 +29,8 @@ table{width:100%;border-collapse:collapse;background:#111;min-width:560px}th{col
 var BET='https://reffpa.com/L?tag=d_6455173m_14987c_livescore2ka&site=6455173&ad=14987';
 var BOX=document.getElementById('box'),DATE='',F='all',LAST=null,CUR=null,FETCHING=false,LASTHTML='',CACHE={};
 var TOP=['CHAMPIONS LEAGUE','EUROPA LEAGUE','CONFERENCE LEAGUE','PREMIER LEAGUE','LA LIGA','LALIGA','SERIE A','BUNDESLIGA','LIGUE 1','EREDIVISIE','PRIMEIRA LIGA','SUPER LIG','SÜPER LIG','PRO LEAGUE','PREMIERSHIP'];
-function rank(k){var league=k.split(' - ').slice(1).join(' - ').trim();
-for(var i=0;i<TOP.length;i++)if(league===TOP[i])return i;return 999;}
-var FLAGS={'england':'gb-eng','scotland':'gb-sct','wales':'gb-wls','northern ireland':'gb-nir','spain':'es','germany':'de','france':'fr','italy':'it','netherlands':'nl','portugal':'pt','turkey':'tr','turkiye':'tr','belgium':'be','ireland':'ie','austria':'at','switzerland':'ch','greece':'gr','croatia':'hr','serbia':'rs','bosnia and herzegovina':'ba','bulgaria':'bg','romania':'ro','hungary':'hu','poland':'pl','czech republic':'cz','czechia':'cz','slovakia':'sk','slovenia':'si','ukraine':'ua','russia':'ru','denmark':'dk','sweden':'se','norway':'no','finland':'fi','iceland':'is','albania':'al','north macedonia':'mk','montenegro':'me','cyprus':'cy','israel':'il','saudi arabia':'sa','united arab emirates':'ae','qatar':'qa','egypt':'eg','morocco':'ma','algeria':'dz','tunisia':'tn','libya':'ly','nigeria':'ng','ghana':'gh','kenya':'ke','south africa':'za','ethiopia':'et','cameroon':'cm','senegal':'sn','ivory coast':'ci','angola':'ao','zambia':'zm','zimbabwe':'zw','tanzania':'tz','uganda':'ug','usa':'us','united states':'us','mexico':'mx','canada':'ca','brazil':'br','argentina':'ar','chile':'cl','colombia':'co','peru':'pe','venezuela':'ve','ecuador':'ec','paraguay':'py','uruguay':'uy','india':'in','thailand':'th','vietnam':'vn','indonesia':'id','malaysia':'my','china':'cn','japan':'jp','south korea':'kr','australia':'au','new zealand':'nz','europe':'eu','world':'un'};
+function rank(k){var l=k.split(' - ').slice(1).join(' - ').trim();for(var i=0;i<TOP.length;i++)if(l===TOP[i])return i;return 999;}
+var FLAGS={'england':'gb-eng','scotland':'gb-sct','wales':'gb-wls','spain':'es','germany':'de','france':'fr','italy':'it','netherlands':'nl','portugal':'pt','turkey':'tr','turkiye':'tr','belgium':'be','ireland':'ie','austria':'at','switzerland':'ch','greece':'gr','croatia':'hr','serbia':'rs','bulgaria':'bg','romania':'ro','hungary':'hu','poland':'pl','czech republic':'cz','czechia':'cz','slovakia':'sk','slovenia':'si','ukraine':'ua','russia':'ru','denmark':'dk','sweden':'se','norway':'no','finland':'fi','iceland':'is','albania':'al','cyprus':'cy','israel':'il','saudi arabia':'sa','qatar':'qa','egypt':'eg','morocco':'ma','algeria':'dz','tunisia':'tn','nigeria':'ng','ghana':'gh','kenya':'ke','south africa':'za','cameroon':'cm','senegal':'sn','usa':'us','united states':'us','mexico':'mx','canada':'ca','brazil':'br','argentina':'ar','chile':'cl','colombia':'co','peru':'pe','india':'in','thailand':'th','china':'cn','japan':'jp','south korea':'kr','australia':'au','europe':'eu','world':'un'};
 function lagos(o){var p=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());var g=function(t){return +p.find(function(x){return x.type===t;}).value;};var d=new Date(g('year'),g('month')-1,g('day'));d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function esc(s){return String(s||'').replace(/['"]/g,'');}
 function logo(u,id){var s=u||(id?'https://live-football-api.com/teams/'+id+'.png':'');return s?'<img class="logo" loading="lazy" decoding="async" src="'+esc(s)+'" onerror="this.remove()"> ':'';}
@@ -55,27 +54,29 @@ function show(j){var all=((j.data&&j.data.matches)||[]).filter(function(m){retur
 if(F==='live')all=all.filter(function(m){return isLive(m.status);});else if(F==='finished')all=all.filter(isFin);else if(F==='upcoming')all=all.filter(function(m){return !isFin(m)&&!isLive(m.status);});
 var g={},keys=[];all.forEach(function(m){var k=(m.league.country||'World').toUpperCase()+' - '+m.league.name.toUpperCase();if(!g[k]){g[k]=[];keys.push(k);}g[k].push(m);});
 keys.sort(function(a,b){return rank(a)-rank(b)||a.localeCompare(b);});
-var h=bet();
+var h=bet(),now=Date.now();
 keys.forEach(function(k,i){var f=g[k][0];if(i&&i%6===0)h+=bet();
-h+='<div class="league" onclick="table(\''+f.league.id+'\',\''+esc(k)+'\',\''+esc(f.league.country)+'\')"><span>'+flag(f.league.country)+k+'</span><span>Table ›</span></div>';
+h+='<div class="league">'+flag(f.league.country)+k+'</div>';
 g[k].forEach(function(m){var fin=isFin(m),live=isLive(m.status),sc=(fin||live)?(m.home.score||0)+' - '+(m.away.score||0):'-';
 var sub=fin?'FT':live?'LIVE':'';
 if(m.halftime&&(fin||live))sub+=' · HT '+m.halftime.home+'-'+m.halftime.away;
 if(m.penalty&&m.penalty.home!=null)sub+=' · Pen '+m.penalty.home+'-'+m.penalty.away;
 var min=live?((m.status.display&&/\d/.test(m.status.display))?m.status.display:(m.status.minute?m.status.minute+"'":'LIVE')):addH(m.kickoff);
-h+='<div class="match" onclick="detail(\''+m.id+'\',\''+esc(k)+'\',\''+(m.kickoff||'')+'\',\''+esc(m.league.country)+'\')"><div class="time '+(live?'live':'')+'">'+min+'</div><div class="teams"><div class="row">'+logo(m.home.logo,m.home.id)+m.home.name+'</div><div class="row">'+logo(m.away.logo,m.away.id)+m.away.name+'</div></div><div class="score"><b>'+sc+'</b><br><small>'+sub+'</small></div></div>';});});
+h+='<div class="match" onclick="detail(\''+m.id+'\',\''+esc(k)+'\',\''+(m.kickoff||'')+'\',\''+esc(m.league.country)+'\',\''+m.league.id+'\')"><div class="time '+(live?'live tick':'')+'" data-min="'+(live?parseInt(min)||0:0)+'" data-at="'+now+'">'+min+'</div><div class="teams"><div class="row">'+logo(m.home.logo,m.home.id)+m.home.name+'</div><div class="row">'+logo(m.away.logo,m.away.id)+m.away.name+'</div></div><div class="score"><b>'+sc+'</b><br><small>'+sub+'</small></div></div>';});});
 if(!all.length)h='<div class="info">No matches</div>';
 if(h!==LASTHTML){LASTHTML=h;var y=scrollY,parts=h.split('<div class="league"');
 BOX.innerHTML=parts.slice(0,16).join('<div class="league"');scrollTo(0,y);
 if(parts.length>16)requestAnimationFrame(function(){if(LASTHTML!==h||CUR)return;
 BOX.insertAdjacentHTML('beforeend','<div class="league"'+parts.slice(16).join('<div class="league"'));});}}
-async function detail(id,label,kick,country){CUR={id:id,label:label,kick:kick,country:country,tab:'stats'};BOX.innerHTML='<div class="info">Loading...</div>';fetchDetail();}
+async function detail(id,label,kick,country,league){CUR={id:id,label:label,kick:kick,country:country,league:league,tab:'table'};BOX.innerHTML='<div class="info">Loading...</div>';fetchDetail();loadTab('table');}
 async function fetchDetail(){if(!CUR||!CUR.id)return;var id=CUR.id,j=await get('/api?type=details&match_id='+id);if(!CUR||CUR.id!==id)return;
 if(!j.success||!j.data||!j.data.header){BOX.innerHTML='<div class="info">Failed to load match</div>';return;}CUR.j=j;renderDetail();}
 function setTab(t){CUR.tab=t;renderDetail();if(t!=='stats'&&!CUR[t])loadTab(t);}
-async function loadTab(t){CUR[t]=await get('/api?type='+t+'&match_id='+CUR.id,true);if(CUR&&CUR.tab===t)renderDetail();}
+async function loadTab(t){if(!CUR)return;var id=CUR.id;
+var j=t==='table'?await get('/api?type=standings&league_id='+CUR.league,true):await get('/api?type='+t+'&match_id='+id,true);
+if(!CUR||CUR.id!==id)return;CUR[t]=j;if(CUR.tab===t)renderDetail();}
 function playerRow(p){return '<div class="pl">'+logo(p.image)+'<b>'+(p.number||'')+'</b><span style="flex:1">'+(p.name||'')+' <small style="color:#aaa">'+(p.position||'')+'</small></span>'+(p.rating?'<b style="color:#00c853">'+p.rating+'</b>':'')+'</div>';}
-function renderDetail(){var d=CUR.j.data,hd=d.header,home=hd.home,away=hd.away,fin=isFin({status:hd.status}),live=isLive(hd.status)&&!fin;
+function renderDetail(){if(!CUR.j)return;var d=CUR.j.data,hd=d.header,home=hd.home,away=hd.away,fin=isFin({status:hd.status}),live=isLive(hd.status)&&!fin;
 var h='<button class="pill" onclick="back()">← Back</button><div style="background:#111;padding:16px;text-align:center;margin:10px;border-radius:10px">';
 h+='<div style="color:#aaa;font-size:12px">'+flag(CUR.country)+CUR.label+'</div>';
 h+='<div style="font-size:20px;font-weight:bold;margin-top:8px">'+logo(home.logo,home.id)+home.name+'</div>';
@@ -87,8 +88,18 @@ if(d.tv_channels&&d.tv_channels.length)meta.push('📺 '+d.tv_channels.join(', '
 if(meta.length)h+='<div style="color:#aaa;font-size:13px;margin-top:10px">'+meta.join(' · ')+'</div>';
 if(d.player_of_the_match)h+='<div style="margin-top:10px">⭐ Player of the match: <b>'+d.player_of_the_match.name+'</b>'+(d.player_of_the_match.rating?' ('+d.player_of_the_match.rating+')':'')+'</div>';
 h+='</div><div class="tabs">';
-['stats','lineups','injuries','officials','h2h'].forEach(function(t){h+='<span class="'+(CUR.tab===t?'on':'')+'" onclick="setTab(\''+t+'\')">'+t+'</span>';});
+['table','stats','lineups','injuries','officials','h2h'].forEach(function(t){h+='<span class="'+(CUR.tab===t?'on':'')+'" onclick="setTab(\''+t+'\')">'+t+'</span>';});
 h+='</div>';
+if(CUR.tab==='table'){var T=CUR.table;
+if(!T)h+='<div class="info">Loading table...</div>';
+else{var groups=(T.data&&T.data.standings)||[];if(!groups.length&&T.data&&T.data.table)groups=[{table:T.data.table}];
+if(!groups.length)h+='<div class="info">No table for this league</div>';
+groups.forEach(function(gr){if(gr.title)h+='<div class="half">'+gr.title+'</div>';
+h+='<div style="overflow-x:auto;margin:10px"><table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th><th>Form</th></tr>';
+h+=(gr.table||[]).map(function(r){var gd=r.goal_diff!=null?r.goal_diff:((r.goals_for||0)-(r.goals_against||0));
+var me=(r.team.id===home.id||r.team.id===away.id);
+return '<tr style="'+(me?'background:#123d24;font-weight:bold;':'')+(r.zone&&r.zone.color?'border-left:4px solid '+r.zone.color:'')+'"><td>'+r.rank+'</td><td style="text-align:left">'+logo(r.team.logo,r.team.id)+r.team.name+'</td><td>'+r.played+'</td><td>'+r.won+'</td><td>'+r.drawn+'</td><td>'+r.lost+'</td><td>'+gd+'</td><td><b>'+r.points+'</b></td><td>'+form(r.form)+'</td></tr>';}).join('');
+h+='</table></div>';});}}
 if(CUR.tab==='stats'){var st=d.stats||[];
 h+=st.length?st.map(function(s){return '<div class="stat"><span style="color:#00c853">'+s.home+'</span><span>'+(s.label||s.type)+'</span><span style="color:#e91e63">'+s.away+'</span></div>';}).join(''):'<div class="info">No stats yet</div>';}
 if(CUR.tab==='lineups'){var L=CUR.lineups;
@@ -115,16 +126,6 @@ h+='<div class="half">'+(pair[1]?pair[1].name+' form':'Head to Head')+'</div>';
 h+=list.map(function(x){return '<div class="ev"><b style="color:#00c853">'+String(x.date||'').slice(0,10)+'</b><div>'+logo(x.home.logo,x.home.id)+x.home.name+' <b>'+x.score+'</b> '+logo(x.away.logo,x.away.id)+x.away.name+'</div></div>';}).join('');});
 if(!(j.data.h2h||[]).length)h+='<div class="info">No H2H history</div>';}}
 if(h!==CUR.html){CUR.html=h;BOX.innerHTML=h;}}
-async function table(id,label,country){CUR={table:id};BOX.innerHTML='<div class="info">Loading table...</div>';
-var j=await get('/api?type=standings&league_id='+id,true);
-var h='<button class="pill" onclick="back()">← Back</button><h1 style="font-size:17px">'+flag(country)+label+'</h1>'+bet();
-var groups=(j.data&&j.data.standings)||[];if(!groups.length&&j.data&&j.data.table)groups=[{table:j.data.table}];
-if(!groups.length)h+='<div class="info">No table for this league</div>';
-groups.forEach(function(gr){if(gr.title)h+='<div class="half">'+gr.title+'</div>';
-h+='<div style="overflow-x:auto;margin:10px"><table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th><th>Form</th></tr>';
-h+=(gr.table||[]).map(function(r){var gd=r.goal_diff!=null?r.goal_diff:((r.goals_for||0)-(r.goals_against||0));
-return '<tr'+(r.zone&&r.zone.color?' style="border-left:4px solid '+r.zone.color+'"':'')+'><td>'+r.rank+'</td><td style="text-align:left">'+logo(r.team.logo,r.team.id)+r.team.name+'</td><td>'+r.played+'</td><td>'+r.won+'</td><td>'+r.drawn+'</td><td>'+r.lost+'</td><td>'+gd+'</td><td><b>'+r.points+'</b></td><td>'+form(r.form)+'</td></tr>';}).join('');
-h+='</table></div>';});BOX.innerHTML=h;}
 function back(){CUR=null;LASTHTML='';if(LAST)show(LAST);else load();}
 async function refresh(){var b=document.getElementById('rbtn');b.textContent='↻ Refreshing...';
 LASTHTML='';if(CUR&&CUR.id){CUR.html='';await fetchDetail();}else await load();
@@ -132,12 +133,14 @@ b.textContent='↻ Refresh';}
 DATE=lagos(0);pills();sync();
 try{var c0=JSON.parse(sessionStorage.getItem('m'+DATE));if(c0){LAST=c0;show(c0);}}catch(e){}
 load();
+setInterval(function(){document.querySelectorAll('.tick').forEach(function(el){
+var base=+el.dataset.min;if(!base)return;
+var m=base+Math.floor((Date.now()-+el.dataset.at)/60000);
+el.textContent=(m>90?'90+':m)+"'";});},1000);
 (function loop(){
-  var hasLive=LAST&&LAST.data&&LAST.data.matches&&LAST.data.matches.some(function(m){return isLive(m.status);});
-  setTimeout(async function(){
-    if(!document.hidden){if(CUR&&CUR.id)await fetchDetail();else if(!CUR)await load();}
-    loop();
-  },hasLive||CUR?10000:30000);
-})();
+var hasLive=LAST&&LAST.data&&LAST.data.matches&&LAST.data.matches.some(function(m){return isLive(m.status);});
+setTimeout(async function(){
+if(!document.hidden){if(CUR&&CUR.id)await fetchDetail();else if(!CUR)await load();}
+loop();},hasLive||CUR?10000:30000);})();
 document.addEventListener('visibilitychange',function(){if(!document.hidden)refresh();});
 </script></body></html>
