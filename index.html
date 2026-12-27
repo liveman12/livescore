@@ -68,7 +68,7 @@ g[k].forEach(function(m){var fin=isFin(m),live=isLive(m.status),sc=(fin||live)?(
 var ht=(m.halftime&&m.halftime.home!=null&&m.halftime.away!=null)?m.halftime.home+' - '+m.halftime.away:'';
 var est='LIVE',km=String(m.kickoff||'').match(/(\d{1,2}):(\d{2})/);
 if(live&&km&&DATE===lagos(0)){var dp=DATE.split('-'),diff=Math.floor((now-Date.UTC(+dp[0],+dp[1]-1,+dp[2],+km[1],+km[2]))/60000);
-if(diff>0){var adj=diff>60?diff-15:diff;est=adj>90?'90+':Math.max(1,adj)+"'";}}
+if(diff>0){if(diff>=45&&diff<=60)est='HT';else{var adj=diff>60?diff-15:diff;est=adj>90?'90+':Math.max(1,adj)+"'";}}}
 var min=fin?'FT':live?((m.status.display&&/\d/.test(m.status.display))?m.status.display:(m.status.minute?m.status.minute+"'":est)):addH(m.kickoff);
 h+='<div class="match" onclick="detail(\''+m.id+'\',\''+esc(k)+'\',\''+(m.kickoff||'')+'\',\''+esc(m.league.country)+'\',\''+m.league.id+'\',\''+ht+'\',\''+sc+'\','+(fin?1:0)+',\''+m.home.id+'\')"><div class="time '+(live?'live tick':'')+'" data-min="'+(live?parseInt(min)||0:0)+'" data-at="'+now+'">'+min+'</div><div class="teams"><div class="row">'+logo(m.home.logo,m.home.id)+m.home.name+'</div><div class="row">'+logo(m.away.logo,m.away.id)+m.away.name+'</div></div><div class="score"><b>'+sc+'</b></div></div>';});});
 if(!all.length)h='<div class="info">No matches</div>';
