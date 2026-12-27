@@ -18,6 +18,7 @@ h1{color:#00c853;font-size:20px;margin:12px 10px 6px}
 .pl{padding:9px;border-bottom:1px solid #222;display:flex;gap:8px;align-items:center}
 table{width:100%;border-collapse:collapse;background:#111;min-width:560px}th{color:#00c853;padding:9px}td{padding:9px;text-align:center;border-bottom:1px solid #222}
 .bet{display:flex;justify-content:center;gap:10px;max-width:480px;margin:8px auto;border-radius:10px;background:#0a1e6b;padding:12px;text-decoration:none;color:#fff;font-weight:900;font-style:italic;font-size:26px}
+.betw{display:flex;justify-content:center;gap:10px;max-width:480px;margin:8px auto;border-radius:10px;background:#006b3f;padding:12px;text-decoration:none;color:#fff;font-weight:900;font-style:italic;font-size:24px}
 .stat{display:flex;justify-content:space-between;padding:12px;font-weight:bold}
 .f{display:inline-block;width:18px;height:18px;line-height:18px;border-radius:50%;font-size:11px;margin:1px}
 .odd{flex:1;background:#1a1a1a;color:#fff;text-decoration:none;padding:10px;border-radius:8px;text-align:center}
@@ -28,6 +29,7 @@ table{width:100%;border-collapse:collapse;background:#111;min-width:560px}th{col
 <div id="box"><div class="info">Loading...</div></div>
 <script>
 var BET='https://reffpa.com/L?tag=d_6455173m_14987c_livescore2ka&site=6455173&ad=14987';
+var BW='https://bwredir.com/3uoP';
 var BOX=document.getElementById('box'),DATE='',F='all',LAST=null,LASTDATE='',CUR=null,FETCHING=false,LASTHTML='',CACHE={},DCACHE={};
 var TOP={'EUROPE - CHAMPIONS LEAGUE':0,'EUROPE - EUROPA LEAGUE':1,'EUROPE - CONFERENCE LEAGUE':2,'ENGLAND - PREMIER LEAGUE':3,'SPAIN - LA LIGA':4,'SPAIN - LALIGA':4,'ITALY - SERIE A':5,'GERMANY - BUNDESLIGA':6,'FRANCE - LIGUE 1':7,'NETHERLANDS - EREDIVISIE':8,'PORTUGAL - PRIMEIRA LIGA':9,'PORTUGAL - PREMIER LEAGUE':9,'NIGERIA - NPFL':10,'NIGERIA - PREMIER LEAGUE':10,'TURKEY - SUPER LIG':11,'TURKIYE - SÜPER LIG':11,'BELGIUM - PRO LEAGUE':12,'SCOTLAND - PREMIERSHIP':13};
 function rank(k){return k in TOP?TOP[k]:999;}
@@ -37,6 +39,7 @@ function esc(s){return String(s||'').replace(/['"]/g,'');}
 function logo(u,id){var s=u||(id?'https://live-football-api.com/teams/'+id+'.png':'');return s?'<img class="logo" width="24" height="24" loading="lazy" decoding="async" src="'+esc(s)+'" onerror="this.remove()"> ':'';}
 function flag(c){var cc=FLAGS[String(c||'').toLowerCase().trim()];return cc?'<img class="flag" width="22" height="15" loading="lazy" decoding="async" src="https://flagcdn.com/w40/'+cc+'.png" onerror="this.remove()"> ':'';}
 function bet(){return '<a class="bet" href="'+BET+'" target="_blank" rel="sponsored noopener">1X<span style="color:#00b0ff">BET</span><span style="font-size:13px;background:#00c853;padding:5px 12px;border-radius:20px;font-style:normal">Bet Now</span></a>';}
+function betW(){return '<a class="betw" href="'+BW+'" target="_blank" rel="sponsored noopener"><span style="color:#ffd600">BET</span>WINNER<span style="font-size:13px;background:#000;padding:5px 12px;border-radius:20px;font-style:normal">Bet Now</span></a>';}
 async function get(u,cache){if(cache&&CACHE[u])return CACHE[u];try{var j=await(await fetch(u)).json();if(cache&&j.success)CACHE[u]=j;return j;}catch(e){return{success:false,message:e.message};}}
 function isLive(s){if(!s)return false;if(s.is_live)return true;var t=String(s.status||s.state||s).toLowerCase();return t==='live'||t==='inplay'||t==='1h'||t==='2h'||t==='ht';}
 function isFin(m){var s=m.status||{};if(typeof s==='string')s={status:s};var t=String((s.status||'')+' '+(s.state||'')+' '+(s.display||'')).toLowerCase();return t.indexOf('finish')>-1||t.indexOf('postgame')>-1||t.indexOf('full')>-1||/(^|\s)(ft|ms)(\s|$)/.test(t);}
@@ -58,8 +61,8 @@ function show(j){var all=((j.data&&j.data.matches)||[]).filter(function(m){retur
 if(F==='live')all=all.filter(function(m){return isLive(m.status);});else if(F==='finished')all=all.filter(isFin);else if(F==='upcoming')all=all.filter(function(m){return !isFin(m)&&!isLive(m.status);});
 var g={},keys=[];all.forEach(function(m){var ln=m.league.name.toUpperCase();if((m.league.country||'').toLowerCase()==='portugal'&&ln==='PREMIER LEAGUE')ln='PRIMEIRA LIGA';var k=(m.league.country||'World').toUpperCase()+' - '+ln;if(!g[k]){g[k]=[];keys.push(k);}g[k].push(m);});
 keys.sort(function(a,b){return rank(a)-rank(b)||a.localeCompare(b);});
-var h=bet(),now=Date.now();
-keys.forEach(function(k,i){var f=g[k][0];if(i&&i%6===0)h+=bet();
+var h=bet()+betW(),now=Date.now();
+keys.forEach(function(k,i){var f=g[k][0];if(i&&i%6===0)h+=(i%12===0?bet():betW());
 h+='<div class="league">'+flag(f.league.country)+k+'</div>';
 g[k].forEach(function(m){var fin=isFin(m),live=isLive(m.status),sc=(fin||live)?(m.home.score||0)+' - '+(m.away.score||0):'-';
 var ht=(m.halftime&&m.halftime.home!=null&&m.halftime.away!=null)?m.halftime.home+' - '+m.halftime.away:'';
@@ -140,7 +143,7 @@ h+='<div style="display:flex;gap:8px;margin-top:14px">'
 +'<a class="odd" href="'+BET+'" target="_blank" rel="sponsored noopener"><small style="color:#aaa">1</small><br><b style="color:#00c853">'+o1+'</b></a>'
 +'<a class="odd" href="'+BET+'" target="_blank" rel="sponsored noopener"><small style="color:#aaa">X</small><br><b style="color:#00c853">'+ox+'</b></a>'
 +'<a class="odd" href="'+BET+'" target="_blank" rel="sponsored noopener"><small style="color:#aaa">2</small><br><b style="color:#00c853">'+o2+'</b></a></div>';}
-else h+='<div style="margin-top:14px">'+bet()+'</div>';
+else h+='<div style="margin-top:14px">'+bet()+betW()+'</div>';
 h+='</div><div class="tabs">';
 ['table','summary','stats','lineups','injuries','officials','h2h'].forEach(function(t){h+='<span class="'+(CUR.tab===t?'on':'')+'" onclick="setTab(\''+t+'\')">'+t+'</span>';});
 h+='</div>';
