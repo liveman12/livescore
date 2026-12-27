@@ -118,7 +118,7 @@ h+='<div class="ev"><b style="color:#00c853;min-width:42px">'+e.time+"'</b><span
 return h;}
 function renderDetail(){if(!CUR)return;
 if(!CUR.j){if(!CUR.m)return;CUR.j={_fallback:1,data:{header:{home:CUR.m.home,away:CUR.m.away,status:CUR.m.status},stats:[],events:[]}};}
-var d=CUR.j.data,hd=d.header,home=hd.home,away=hd.away,fin=isFin({status:hd.status})||CUR.fin,live=isLive(hd.status)&&!fin;
+var d=CUR.j.data,hd=d.header,home=hd.home,away=hd.away,fin=isFin({status:hd.status})||CUR.fin||(CUR.m&&isFin(CUR.m)),live=(isLive(hd.status)||(CUR.m&&isLive(CUR.m.status)))&&!fin;
 var score=!(fin||live)?'-':((home.score!=null&&away.score!=null&&(home.score||away.score))?(home.score+' - '+away.score):(CUR.sc&&CUR.sc!=='-'?CUR.sc:(home.score||0)+' - '+(away.score||0)));
 var ht='';
 if(CUR.ht&&CUR.ht.indexOf('null')===-1)ht=CUR.ht;
