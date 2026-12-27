@@ -72,11 +72,11 @@ if(parts.length>9)requestAnimationFrame(function(){if(LASTHTML!==h||CUR)return;
 BOX.insertAdjacentHTML('beforeend','<div class="league"'+parts.slice(9).join('<div class="league"'));});}}
 function nav(t){history.pushState({view:'detail',tab:t,cur:{id:CUR.id,label:CUR.label,kick:CUR.kick,country:CUR.country,league:CUR.league,ht:CUR.ht,sc:CUR.sc,fin:CUR.fin,home_id:CUR.home_id}},'','#detail-'+t);}
 async function detail(id,label,kick,country,league,ht,sc,fin,home_id){var mm=LAST&&LAST.data&&LAST.data.matches?LAST.data.matches.find(function(x){return String(x.id)===String(id);}):null;
-CUR={id:id,label:label,kick:kick,country:country,league:league,ht:ht,sc:sc,fin:fin,home_id:home_id,m:mm,tab:'table'};
+CUR={id:id,label:label,kick:kick,country:country,league:league,ht:ht,sc:sc,fin:fin,home_id:home_id,m:mm,tab:'summary'};
 history.replaceState({view:'list',date:DATE,filter:F,y:scrollY},'','#'+DATE);
-nav('table');scrollTo(0,0);
+nav('summary');scrollTo(0,0);
 if(DCACHE[id]){CUR.j=DCACHE[id];renderDetail();}else if(mm)renderDetail();else BOX.innerHTML='<div class="info">Loading...</div>';
-fetchDetail();loadTab('table');}
+fetchDetail();}
 async function fetchDetail(){if(!CUR||!CUR.id)return;var id=CUR.id,j=await get('/api?type=details&match_id='+id);if(!CUR||CUR.id!==id)return;
 if(!j.success||!j.data||!j.data.header){if(!CUR.j||CUR.j._fallback){if(CUR.m)renderDetail();else BOX.innerHTML='<div class="info">Failed to load match: '+(j.message||'no header')+'</div>';}return;}
 CUR.j=j;DCACHE[id]=j;CUR.html='';renderDetail();}
@@ -121,7 +121,7 @@ var sc=e.score?(typeof e.score==='object'?e.score.home+' - '+e.score.away:e.scor
 h+='<div class="ev"><b style="color:#00c853;min-width:42px">'+evMin(e)+"'</b><span>'+evIcon(e)+'</span><div style="flex:1">'+txt+detail+'</div>'+(tm?logo(tm.logo,tm.id):'')+(sc?'<b>'+sc+'</b>':'')+'</div>';});
 return h;}
 function renderDetail(){if(!CUR)return;
-if(!CUR.j){if(!CUR.m)return;CUR.j={_fallback:1,data:{header:{home:CUR.m.home,[STRIPPED]
+if(!CUR.j){if(!CUR.m)return;CUR.j={_fallback:1,data:{header:{home:CUR.m.home,away:CUR.m.away,status:CUR.m.status},stats:[]}};}
 var d=CUR.j.data,hd=d.header,home=hd.home,away=hd.away,fin=isFin({status:hd.status})||CUR.fin,live=isLive(hd.status)&&!fin;
 var score=!(fin||live)?'-':((home.score!=null&&away.score!=null&&(home.score||away.score))?(home.score+' - '+away.score):(CUR.sc&&CUR.sc!=='-'?CUR.sc:(home.score||0)+' - '+(away.score||0)));
 var ht='';
@@ -152,7 +152,7 @@ h+='<div style="display:flex;gap:8px;margin-top:14px">'
 +'<a class="odd" href="'+BET+'" target="_blank" rel="sponsored noopener"><small style="color:#aaa">2</small><br><b style="color:#00c853">'+o2+'</b></a></div>';}
 else h+='<div style="margin-top:14px">'+bet()+'</div>';
 h+='</div><div class="tabs">';
-['table','summary','stats','lineups','injuries','officials','h2h'].forEach(function(t){h+='<span class="'+(CUR.tab===t?'on':'')+'" onclick="setTab(\''+t+'\')">'+t+'</span>';});
+['summary','table','stats','lineups','injuries','officials','h2h'].forEach(function(t){h+='<span class="'+(CUR.tab===t?'on':'')+'" onclick="setTab(\''+t+'\')">'+t+'</span>';});
 h+='</div>';
 if(CUR.tab==='summary')h+=summaryHtml(d,home,away,fin,live);
 if(CUR.tab==='table'){var T=CUR.table;
