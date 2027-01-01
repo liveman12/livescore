@@ -30,7 +30,7 @@ table{width:100%;border-collapse:collapse;background:#111;min-width:560px}th{col
 </style></head><body>
 <div id="goalPop"></div>
 <h1>DANIEL LIVESCORE</h1><div id="dates"></div>
-<div style="padding:0 8px"><button class="pill active" id="fAll" onclick="setF('all')">All Games</button><button class="pill" id="fLive" onclick="setF('live')">🔴 LIVE</button><button class="pill" id="fFin" onclick="setF('finished')">Finished</button><button class="pill" id="soundBtn" onclick="toggleSound()">🔊 Sound: OFF - Tap to ON</button><button class="pill" onclick="testNaija()">🎤 Test Naija Voice</button></div>
+<div style="padding:0 8px"><button class="pill active" id="fAll" onclick="setF('all')">All Games</button><button class="pill" id="fLive" onclick="setF('live')">🔴 LIVE</button><button class="pill" id="fFin" onclick="setF('finished')">Finished</button><button class="pill" id="soundBtn" onclick="toggleSound()">🔊 Sound: OFF - Tap to ON</button></div>
 <button class="big" id="rbtn" onclick="refresh()">↻ Refresh</button>
 <div id="box"><div class="info">Loading...</div></div>
 <footer style="text-align:center;padding:24px 12px 34px;color:#aaa;font-size:13px;border-top:1px solid #222;margin-top:20px">
@@ -45,128 +45,127 @@ var BW='https://bwredir.com/3uoP';
 var BOX=document.getElementById('box'),DATE='',F='all',LAST=null,LASTDATE='',CUR=null,FETCHING=false,LASTHTML='',CACHE={},DCACHE={};
 var PREV_SCORES={},GOAL_TIMER=null,PREV_FIN={},FT_SPOKEN={};
 var SOUND_ON=false;try{SOUND_ON=localStorage.getItem('daniel_sound')==='on';}catch(e){}
-function toggleSound(){SOUND_ON=!SOUND_ON;try{localStorage.setItem('daniel_sound',SOUND_ON?'on':'off');}catch(e){}document.getElementById('soundBtn').textContent=SOUND_ON?'🔊 Sound: ON':'🔊 Sound: OFF - Tap to ON';if(SOUND_ON){speakGoal('Naija Livescore sound don on!');}}
+function toggleSound(){SOUND_ON=!SOUND_ON;try{localStorage.setItem('daniel_sound',SOUND_ON?'on':'off');}catch(e){}document.getElementById('soundBtn').textContent=SOUND_ON?'🔊 Sound: ON':'🔊 Sound: OFF - Tap to ON';if(SOUND_ON){speakGoal('Livescore sound is now on! The boss is here! Huh!');}}
 function initSoundBtn(){var b=document.getElementById('soundBtn');if(b)b.textContent=SOUND_ON?'🔊 Sound: ON':'🔊 Sound: OFF - Tap to ON';}
 document.addEventListener('click',function(){if(SOUND_ON){try{var u=new SpeechSynthesisUtterance('');u.volume=0;speechSynthesis.speak(u);}catch(e){}}},{once:true});
-// --- NAIJA VOICE + PIDGIN + 50 + 50 ---
-function pickNaijaVoice(){try{var vs=speechSynthesis.getVoices()||[];if(!vs.length) return null;var v=vs.find(function(x){return (x.lang||'').toLowerCase().indexOf('en-ng')>-1||(x.name||'').toLowerCase().indexOf('nigeria')>-1;});if(!v) v=vs.find(function(x){return (x.lang||'').toLowerCase()==='en-gb';});if(!v) v=vs.find(function(x){return (x.lang||'').toLowerCase().indexOf('en-')===0&&(x.lang||'').toLowerCase().indexOf('en-us')===-1;});return v||null;}catch(e){return null;}}
-function speakGoal(text){if(!SOUND_ON) return;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text);var v=pickNaijaVoice();if(v){u.voice=v;u.lang=v.lang;}else{u.lang='en-GB';}u.rate=0.95;u.pitch=0.9;u.volume=1;speechSynthesis.speak(u);}catch(e){}}
-function testNaija(){if(!SOUND_ON){alert('Turn Sound ON first');return;}var j=GOAL_JOKES[Math.floor(Math.random()*GOAL_JOKES.length)];speakGoal('Omo! Goal o! Na Cole Palmer nack am for Chelsea! '+j+' Score na 1 - 0!');}
+// --- USA MAN VOICE - DEEP LIKE RICK ROSS - NO PIDGIN - 50 + 50 FUNNY ---
+function pickBossVoice(){try{var vs=speechSynthesis.getVoices()||[];if(!vs.length) return null;var low=function(x){return (x.name||'').toLowerCase()+' '+(x.lang||'').toLowerCase();};var v=vs.find(function(x){return low(x).indexOf('david')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=vs.find(function(x){return low(x).indexOf('guy')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=vs.find(function(x){return low(x).indexOf('ryan')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=vs.find(function(x){return low(x).indexOf('christopher')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=vs.find(function(x){return low(x).indexOf('mark')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=vs.find(function(x){return (x.lang||'').toLowerCase()==='en-us'&&(x.name||'').toLowerCase().indexOf('male')>-1;});if(!v) v=vs.find(function(x){return (x.lang||'').toLowerCase()==='en-us';});if(!v) v=vs.find(function(x){return (x.lang||'').toLowerCase().indexOf('en-us')>-1;});return v||null;}catch(e){return null;}}
+function speakGoal(text){if(!SOUND_ON) return;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text);var v=pickBossVoice();if(v){u.voice=v;u.lang=v.lang;}else{u.lang='en-US';}u.rate=0.88;u.pitch=0.5;u.volume=1;speechSynthesis.speak(u);}catch(e){}}
 function showGoalPop(scorer,team,scoreTxt){var pop=document.getElementById('goalPop');if(!pop)return;pop.innerHTML='<div style="font-size:34px;font-weight:900">⚽ GOAL!</div><div style="font-size:22px;font-weight:bold;margin-top:6px">'+(scorer||team)+'</div><div style="font-size:14px;margin-top:4px">'+(scorer?team+' • ':'')+scoreTxt+'</div>';pop.classList.remove('show');void pop.offsetWidth;pop.classList.add('show');clearTimeout(GOAL_TIMER);GOAL_TIMER=setTimeout(function(){pop.classList.remove('show');pop.style.opacity='0';pop.style.transform='translate(-50%,-50%) scale(0)';},4000);setTimeout(function(){pop.style.opacity='';},4200);}
 function showFTPop(title,sub){var pop=document.getElementById('goalPop');if(!pop)return;pop.innerHTML='<div style="font-size:30px;font-weight:900">⏱️ FULL TIME</div><div style="font-size:20px;font-weight:bold;margin-top:6px">'+title+'</div><div style="font-size:14px;margin-top:4px">'+sub+'</div>';pop.classList.remove('show');void pop.offsetWidth;pop.classList.add('show');clearTimeout(GOAL_TIMER);GOAL_TIMER=setTimeout(function(){pop.classList.remove('show');pop.style.opacity='0';pop.style.transform='translate(-50%,-50%) scale(0)';},5000);setTimeout(function(){pop.style.opacity='';},5200);}
-// 50 GOAL PIDGIN JOKES
+// 50 GOAL ENGLISH FUNNY - BOSS STYLE
 var GOAL_JOKES=[
-'Keeper just stand like say e dey watch film!',
-'E nack am so hard, ball still dey find net!',
-'Defenders don go holiday, nobody mark am!',
-'Fans dey dance, other fans dey pretend say dem no see am!',
-'Even referee dey smile, wetin be this finish!',
-'Keeper dive wrong way, e go buy bread!',
-'That shot sweet well well, even goalpost dey clap!',
-'Keeper still dey find ball for him pocket!',
-'Fans shout so loud, my ear dey ring!',
-'E no even celebrate, e know say e too easy!',
-'Coach dey jump like small pikin!',
-'If that goal na food, everybody go wan chop am!',
-'Net still dey shake, wetin be this power shot!',
-'Defenders dey look each other, who suppose mark am?',
-'Keeper try catch am with eye close!',
-'Na rocket, no be shot!',
-'Other fans don quiet now, you fit hear pin drop!',
-'E put ball where keeper no fit reach, top corner!',
-'Crowd don mad, everybody dey hug everybody!',
-'Keeper dey ground, ball dey net, everybody happy!',
-'Na goal wey you go watch 100 times for replay!',
-'E just disgrace the whole defence!',
-'Ball enter so fast, camera miss am!',
-'Wetin be this finish, even other team dey clap!',
-'Keeper dey ask referee, wetin happen?',
-'E score, e run like say e win lottery!',
-'Stadium dey shake, fans no fit believe am!',
-'That goal deserve standing ovation!',
-'Defenders don tire, dem no fit chase am again!',
-'E collect ball, one touch, boom, goal!',
-'Keeper still dey look sky, dey wonder wetin happen!',
-'Na pure class, pure magic!',
-'Other team need wake up, dem dey sleep!',
-'E dribble pass everybody like say dem be cone!',
-'Fans don dey sing him name already!',
-'Ball hit net so hard, net wan run comot!',
-'Wetin be this header, wetin be this jump, wetin be this goal!',
-'E dey on fire today, nobody fit stop am!',
-'Keeper dey blame defenders, defenders dey blame keeper!',
-'That goal too sweet, too clean, too perfect!',
-'Whole bench don enter pitch dey celebrate!',
-'E wait, e wait, then e punish dem!',
-'Commentators dey shout, fans dey shout!',
-'Na goal number one, more dey come!',
-'Keeper try him best, but him best no reach!',
-'E turn, e shoot, e score, simple!',
-'Stadium announcer dey shout him name!',
-'That goal go dey highlights all week!',
-'Even ball boy dey celebrate!',
-'Na why we love football! Wetin be this goal!'
+'The goalkeeper just stood there like he was watching a movie! Huh!',
+'He kicked it so hard, the ball is still looking for the net! Huh!',
+'The defenders were on holiday, nobody marked him!',
+'The fans are dancing, the other fans are pretending they did not see it!',
+'Even the referee is smiling, what a finish!',
+'The keeper dived the wrong way, he went to buy bread! Huh!',
+'That shot was so sweet, even the goalpost is clapping!',
+'The keeper is still searching for the ball in his pocket!',
+'The fans are shouting so loud, my ear is ringing!',
+'He did not even celebrate, he knew it was too easy! Boss move!',
+'The coach is jumping like a small child!',
+'If that goal was food, everybody would want to eat it! Huh!',
+'The net is still shaking, what a power shot!',
+'The defenders are looking at each other, who was supposed to mark him?',
+'The keeper tried to catch it with his eyes closed!',
+'That was a rocket, not a shot! Huh!',
+'The other fans are quiet now, you can hear a pin drop!',
+'He put the ball exactly where the keeper cannot reach, top corner!',
+'The crowd is going mad, everybody is hugging everybody!',
+'The keeper is on the ground, the ball is in the net, everybody is happy!',
+'That is a goal you will watch 100 times on replay!',
+'He just embarrassed the whole defence! Huh!',
+'The ball went in so fast, the camera missed it!',
+'What a finish, even the other team is clapping!',
+'The keeper is asking the referee, what happened?',
+'He scores and runs like he won the lottery!',
+'The stadium is shaking, the fans cannot believe it!',
+'That goal deserves a standing ovation!',
+'The defenders are tired, they cannot chase him again!',
+'He received the ball, one touch, boom, goal! Huh!',
+'The keeper is still looking at the sky, wondering what happened!',
+'That is pure class, pure magic!',
+'The other team need to wake up, they are sleeping!',
+'He dribbled past everybody like they were cones!',
+'The fans are singing his name already!',
+'The ball hit the net so hard, the net wants to run away!',
+'What a header, what a jump, what a goal!',
+'He is on fire today, nobody can stop him! Huh!',
+'The keeper is blaming his defenders, the defenders are blaming the keeper!',
+'That goal is too sweet, too clean, too perfect!',
+'The whole bench is on the pitch celebrating!',
+'He waited, he waited, then he punished them!',
+'The commentators are screaming, the fans are screaming!',
+'That is goal number one, more are coming! Huh!',
+'The keeper tried his best, but his best was not enough!',
+'He turned, he shot, he scored, simple!',
+'The stadium announcer is shouting his name!',
+'That goal will be on highlights all week!',
+'Even the ball boy is celebrating!',
+'This is why we love football! What a goal! Huh!'
 ];
-async function shoutGoalForMatch(m,teamName,scoreTxt){var scorer='';try{var j=await get('/api?type=details&match_id='+m.id);var ev=(j.data&&j.data.events)||[];var goals=ev.filter(function(e){return String(e.type||'').toLowerCase()==='goal'||String(e.type||'').toLowerCase()==='own_goal';});if(goals.length){var last=goals[goals.length-1];var dt=last.detail||{};scorer=nm(dt.player)||'';}}catch(e){}var otherTeam=(m.home.name===teamName)?m.away.name:m.home.name;var joke=GOAL_JOKES[Math.floor(Math.random()*GOAL_JOKES.length)];var speakText=scorer?('Omo! Goal o! Na '+scorer+' nack am for '+teamName+'! '+joke+' Score na '+scoreTxt+' against '+otherTeam+'!'):('Omo! Goal o! '+teamName+' don score! Score na '+scoreTxt+' against '+otherTeam+'!');showGoalPop(scorer,teamName,scoreTxt);speakGoal(speakText);}
+async function shoutGoalForMatch(m,teamName,scoreTxt){var scorer='';try{var j=await get('/api?type=details&match_id='+m.id);var ev=(j.data&&j.data.events)||[];var goals=ev.filter(function(e){return String(e.type||'').toLowerCase()==='goal'||String(e.type||'').toLowerCase()==='own_goal';});if(goals.length){var last=goals[goals.length-1];var dt=last.detail||{};scorer=nm(dt.player)||'';}}catch(e){}var otherTeam=(m.home.name===teamName)?m.away.name:m.home.name;var joke=GOAL_JOKES[Math.floor(Math.random()*GOAL_JOKES.length)];var speakText=scorer?('Goal! '+scorer+' scores for '+teamName+'! '+joke+' Score is '+scoreTxt+' against '+otherTeam+'!'):('Goal! '+teamName+' have scored! Score is now '+scoreTxt+' against '+otherTeam+'!');showGoalPop(scorer,teamName,scoreTxt);speakGoal(speakText);}
 function checkGoals(matches){matches.forEach(function(m){var key=String(m.id);var hs=m.home.score||0,aws=m.away.score||0;if(PREV_SCORES[key]){var old=PREV_SCORES[key];if(hs>old.h){shoutGoalForMatch(m,m.home.name,hs+' - '+aws);}else if(aws>old.a){shoutGoalForMatch(m,m.away.name,hs+' - '+aws);}}PREV_SCORES[key]={h:hs,a:aws};});}
-// 50 FT PIDGIN - 20 HOME WIN + 20 AWAY WIN + 10 DRAW
+// 50 FT ENGLISH FUNNY - BOSS STYLE - 20 HOME + 20 AWAY + 10 DRAW
 var FT_HOME=[
-'Go celebrate! Away fans, no cry, una team go try again next week!',
-'Dem come play, but we come win!',
-'Abeg go house quietly, no fight today!',
-'Home fans dey sing, away fans don silent! Wetin be this match!',
-'Dem try, dem run, dem fall, but dem still lose!',
-'Coach dey dance, players dey dance, everybody dey dance!',
-'No throw your phone, na just football!',
-'Home sweet home, three points don enter bag!',
-'Go dey think about this match all night!',
-'Stadium still dey shake, wetin be this win!',
-'Dem come, dem see, dem lose!',
-'Fans don wait for this win, now dem fit sleep happy!',
-'Defence be like open door today!',
-'Referee blow, fans blow up for joy!',
-'Need go practise again!',
-'Wetin be this performance, wetin be this team, wetin be this night!',
-'Fans don dey check next match date already!',
-'Dem no come joke, dem come win!',
-'If na boxing match, na knockout be this!',
-'Celebrate, shout, sing, una team don win!'
+'Go and celebrate! The away fans, do not cry, your team will try again next week! Huh!',
+'Came to play, but we came to win!',
+'Please go home quietly, no fight today!',
+'The home fans are singing, the away fans are silent! What a match!',
+'Tried, they ran, they fell, but they still lost!',
+'The coach is dancing, the players are dancing, everybody is dancing!',
+'Do not throw your phone, it is just football!',
+'Home sweet home, three points in the bag! Huh!',
+'Will be thinking about this match all night!',
+'The stadium is still shaking, what a win!',
+'Came, they saw, they lost!',
+'The fans have been waiting for this win, now they can sleep happy!',
+'Defence was like open door today!',
+'The referee blows, the fans blow up in joy!',
+'Need to go and practise again!',
+'What a performance, what a team, what a night!',
+'Fans are already checking next match date!',
+'Did not come to joke, they came to win! Huh!',
+'If this was a boxing match, it would be knockout!',
+'Celebrate, shout, sing, your team has won!'
 ];
 var FT_AWAY=[
-'Fans dey shout everywhere! Home fans, go hide una face, una team lose for house!',
-'Had home advantage, but dem still lose!',
-'No throw your phone, na just football!',
-'Dem come enemy house come thief all three points!',
-'Fans don quiet, you fit hear away fans dey sing!',
-'Wetin be this away performance, wetin be this win!',
-'Go dey ask, wetin happen for house?',
-'Away bus go dey dance all the way go house!',
-'Had crowd, but we get goals!',
-'Home fans dey go house sad, away fans dey go house happy!',
-'Dem no come joke, dem come collect points!',
-'Stadium don silent, except away fans!',
-'Need go beg una fans sorry!',
+'Fans are shouting everywhere! Home fans, go and hide your face, your team lost at home!',
+'Had home advantage, but they still lost!',
+'Do not throw your phone, it is just football!',
+'They came to enemy house and stole all three points! Huh!',
+'Fans are quiet, you can hear the away fans singing!',
+'What a away performance, what a win!',
+'Will be asking, what happened at home?',
+'The away bus will be dancing all the way home!',
+'Had the crowd, but we had the goals!',
+'Home fans are going home sad, away fans are going home happy!',
+'Did not come to joke, they came to collect points! Huh!',
+'The stadium is silent, except for the away fans!',
+'Need to apologise to their fans!',
 'Big win, big celebration, big three points!',
-'Home team try, but away team strong pass!',
-'Away fans travel far, dem dey go house dey smile!',
-'If na film, away team na the hero!',
-'Thief points, thief show, thief win!',
-'No worry, next week na another chance!',
-'Wetin be this away day, wetin be this result, wetin be this team!'
+'Home team tried, but the away team was stronger!',
+'Away fans travelled far, and they are going home smiling!',
+'If this was a movie, the away team is the hero!',
+'Steal the points, steal the show, steal the win! Huh!',
+'Do not worry, next week is another chance!',
+'What a away day, what a result, what a team!'
 ];
 var FT_DRAW=[
-'Nobody win, everybody go house angry and happy at the same time!',
-'Both teams try, both teams score, nobody win!',
-'Fans wan winner, but football say no!',
-'One point each, nobody happy, nobody sad!',
-'Dem share points like say dem share ball!',
-'Referee blow, fans sigh, na draw!',
-'Both teams go house with one point and plenty story!',
-'Nobody win, but everybody watch good match!',
-'Coaches go dey happy and angry at the same time!',
-'Next time, somebody must win!'
+'Nobody wins, everybody goes home angry and happy at the same time!',
+'Both teams tried, both teams scored, nobody won!',
+'The fans wanted a winner, but football said no!',
+'One point each, nobody is happy, nobody is sad!',
+'They shared the points like they shared the ball!',
+'The referee blows, the fans sigh, it is a draw!',
+'Both teams go home with one point and plenty of stories!',
+'Nobody won, but everybody watched a good match!',
+'The coaches will be happy and angry at the same time!',
+'Next time, somebody must win! Huh!'
 ];
-function speakFT(m){var key=String(m.id);if(FT_SPOKEN[key])return;FT_SPOKEN[key]=true;var hs=m.home.score||0,aws=m.away.score||0;var sc=hs+' - '+aws;var txt='',title='';if(hs>aws){txt='Match don finish o! '+m.home.name+' don use '+m.away.name+' shine '+sc+'! '+FT_HOME[Math.floor(Math.random()*FT_HOME.length)];title=m.home.name+' carry am!';}else if(aws>hs){txt='Match don finish o! '+m.away.name+' don use '+m.home.name+' shine '+sc+'! '+FT_AWAY[Math.floor(Math.random()*FT_AWAY.length)];title=m.away.name+' carry am!';}else{txt='Omo, match don end! E don finish draw, '+m.home.name+' '+sc+' '+m.away.name+'! '+FT_DRAW[Math.floor(Math.random()*FT_DRAW.length)];title='E don finish draw';}showFTPop(title,m.home.name+' '+sc+' '+m.away.name);speakGoal(txt);}
+function speakFT(m){var key=String(m.id);if(FT_SPOKEN[key])return;FT_SPOKEN[key]=true;var hs=m.home.score||0,aws=m.away.score||0;var sc=hs+' - '+aws;var txt='',title='';if(hs>aws){txt='Full time! '+m.home.name+' beat '+m.away.name+' '+sc+'! '+FT_HOME[Math.floor(Math.random()*FT_HOME.length)];title=m.home.name+' win!';}else if(aws>hs){txt='Full time! '+m.away.name+' beat '+m.home.name+' '+sc+'! '+FT_AWAY[Math.floor(Math.random()*FT_AWAY.length)];title=m.away.name+' win!';}else{txt='Full time! It ends '+m.home.name+' '+sc+' '+m.away.name+'! '+FT_DRAW[Math.floor(Math.random()*FT_DRAW.length)];title='It ends in a draw';}showFTPop(title,m.home.name+' '+sc+' '+m.away.name);speakGoal(txt);}
 function checkFinished(matches){matches.forEach(function(m){var key=String(m.id);var fin=isFin(m);if(fin&&PREV_FIN[key]===false){speakFT(m);}if(PREV_FIN[key]===undefined){PREV_FIN[key]=fin;}else{PREV_FIN[key]=fin;}});}
 var TOP={'EUROPE - CHAMPIONS LEAGUE':0,'EUROPE - EUROPA LEAGUE':1,'EUROPE - CONFERENCE LEAGUE':2,'ENGLAND - PREMIER LEAGUE':3,'SPAIN - LA LIGA':4,'SPAIN - LALIGA':4,'ITALY - SERIE A':5,'GERMANY - BUNDESLIGA':6,'FRANCE - LIGUE 1':7,'NETHERLANDS - EREDIVISIE':8,'PORTUGAL - PRIMEIRA LIGA':9,'PORTUGAL - PREMIER LEAGUE':9,'NIGERIA - NPFL':10,'NIGERIA - PREMIER LEAGUE':10,'TURKEY - SUPER LIG':11,'TURKIYE - SÜPER LIG':11,'BELGIUM - PRO LEAGUE':12,'SCOTLAND - PREMIERSHIP':13};
 function rank(k){return k in TOP?TOP[k]:999;}
