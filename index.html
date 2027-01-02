@@ -25,6 +25,7 @@ table{width:100%;border-collapse:collapse;background:#111;min-width:560px}th{col
 .sub-in{display:inline-block;background:#00c853;color:#fff;padding:3px 8px;border-radius:12px;font-weight:bold;font-size:12px}
 .sub-out{display:inline-block;background:#e53935;color:#fff;padding:3px 8px;border-radius:12px;font-weight:bold;font-size:12px;margin-top:4px}
 </style></head><body>
+<audio id="goalAudio" preload="auto"><source src="https://se.kurashi-dougu-memo.com/_emdash/api/media/file/01MB2BSJAB8GHJ3RDM2G5QVAEV.mp3" type="audio/mpeg"></audio>
 <h1>DANIEL LIVESCORE</h1><div id="dates"></div>
 <div style="padding:0 8px"><button class="pill active" id="fAll" onclick="setF('all')">All Games</button><button class="pill" id="fLive" onclick="setF('live')">🔴 LIVE</button><button class="pill" id="fFin" onclick="setF('finished')">Finished</button><button class="pill" id="soundBtn" onclick="toggleSound()">🔊 Sound: OFF - Tap to ON</button><button class="pill" onclick="speakGoal('GOAL!')">Test GOAL</button></div>
 <button class="big" id="rbtn" onclick="refresh()">↻ Refresh</button>
@@ -41,15 +42,21 @@ var BW='https://bwredir.com/3uoP';
 var BOX=document.getElementById('box'),DATE='',F='all',LAST=null,LASTDATE='',CUR=null,FETCHING=false,LASTHTML='',CACHE={},DCACHE={};
 var PREV_SCORES={};
 var SOUND_ON=false;try{SOUND_ON=localStorage.getItem('daniel_sound')==='on';}catch(e){}
-function toggleSound(){SOUND_ON=!SOUND_ON;try{localStorage.setItem('daniel_sound',SOUND_ON?'on':'off');}catch(e){}document.getElementById('soundBtn').textContent=SOUND_ON?'🔊 Sound: ON':'🔊 Sound: OFF - Tap to ON';if(SOUND_ON){unlockVoice();setTimeout(function(){speakGoal('GOAL!');},300);}}
+function toggleSound(){SOUND_ON=!SOUND_ON;try{localStorage.setItem('daniel_sound',SOUND_ON?'on':'off');}catch(e){}document.getElementById('soundBtn').textContent=SOUND_ON?'🔊 Sound: ON':'🔊 Sound: OFF - Tap to ON';if(SOUND_ON){unlockAudio();setTimeout(function(){speakGoal('GOAL!');},200);}}
 function initSoundBtn(){var b=document.getElementById('soundBtn');if(b)b.textContent=SOUND_ON?'🔊 Sound: ON':'🔊 Sound: OFF - Tap to ON';}
-function unlockVoice(){try{if(window.speechSynthesis){speechSynthesis.getVoices();var u=new SpeechSynthesisUtterance('');u.volume=0;speechSynthesis.speak(u);}}catch(e){}}
-document.addEventListener('click',unlockVoice,{once:true});
-if(window.speechSynthesis){try{speechSynthesis.onvoiceschanged=function(){speechSynthesis.getVoices();};speechSynthesis.getVoices();}catch(e){}}
-// --- MAN VOICE ONLY - NO FEMALE - SLOW - ONLY GOAL - FIXED FOR ANDROID ---
-function pickManVoice(){try{var vs=speechSynthesis.getVoices()||[];if(!vs.length) return null;var female=['samantha','zira','aria','jenny','sonia','female','woman','girl','microsoft zira','google uk english female','google us english female','natasha','linda','susan','karen','emma','olivia','ava'];function isFemale(x){var n=(x.name||'').toLowerCase();for(var i=0;i<female.length;i++){if(n.indexOf(female[i])>-1) return true;}return false;}var males=vs.filter(function(x){return !isFemale(x);});if(!males.length) males=vs;var low=function(x){return (x.name||'').toLowerCase()+' '+(x.lang||'').toLowerCase();};var v=males.find(function(x){return low(x).indexOf('david')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=males.find(function(x){return low(x).indexOf('guy')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=males.find(function(x){return low(x).indexOf('ryan')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=males.find(function(x){return low(x).indexOf('christopher')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=males.find(function(x){return low(x).indexOf('mark')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=males.find(function(x){return (x.lang||'').toLowerCase()==='en-us'&&(x.name||'').toLowerCase().indexOf('male')>-1;});if(!v) v=males.find(function(x){return (x.lang||'').toLowerCase()==='en-us';});if(!v) v=males.find(function(x){return (x.lang||'').toLowerCase().indexOf('en-us')>-1;});return v||males[0]||null;}catch(e){return null;}}
-function speakGoal(text){if(!SOUND_ON) return;try{if(speechSynthesis.speaking) speechSynthesis.cancel();setTimeout(function(){try{var u=new SpeechSynthesisUtterance(text);var v=pickManVoice();if(v){u.voice=v;u.lang=v.lang;}else{u.lang='en-US';}u.rate=0.75;u.pitch=0.5;u.volume=1;speechSynthesis.speak(u);}catch(e){}},120);}catch(e){}}
-// ONLY GOAL - NO TEAM NAME - NO SCORE - NO POPUP - NO KILL
+function unlockAudio(){try{var a=document.getElementById('goalAudio');if(a){a.volume=1;a.play().then(function(){a.pause();a.currentTime=0;}).catch(function(){});}}catch(e){}}
+document.addEventListener('click',unlockAudio,{once:true});
+// --- ONLY GOAL - REAL AUDIO - NO TTS wahala - NO TEAM - NO SCORE - NO POPUP ---
+function speakGoal(text){
+  if(!SOUND_ON) return;
+  try{
+    var a=document.getElementById('goalAudio');
+    if(a){a.currentTime=0;a.volume=1;var p=a.play();if(p&&p.catch){p.catch(function(){speakFallback();});}}
+    else speakFallback();
+    if(navigator.vibrate) navigator.vibrate([300,100,300]);
+  }catch(e){ speakFallback(); }
+}
+function speakFallback(){try{var u=new SpeechSynthesisUtterance('GOAL!');u.rate=0.75;u.pitch=0.5;u.volume=1;u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
 function shoutGoalForMatch(m,teamName,scoreTxt){speakGoal('GOAL!');}
 function checkGoals(matches){matches.forEach(function(m){var key=String(m.id);var hs=m.home.score||0,aws=m.away.score||0;if(PREV_SCORES[key]){var old=PREV_SCORES[key];if(hs>old.h){shoutGoalForMatch(m,m.home.name,hs+' - '+aws);}else if(aws>old.a){shoutGoalForMatch(m,m.away.name,hs+' - '+aws);}}PREV_SCORES[key]={h:hs,a:aws};});}
 var TOP={'EUROPE - CHAMPIONS LEAGUE':0,'EUROPE - EUROPA LEAGUE':1,'EUROPE - CONFERENCE LEAGUE':2,'ENGLAND - PREMIER LEAGUE':3,'SPAIN - LA LIGA':4,'SPAIN - LALIGA':4,'ITALY - SERIE A':5,'GERMANY - BUNDESLIGA':6,'FRANCE - LIGUE 1':7,'NETHERLANDS - EREDIVISIE':8,'PORTUGAL - PRIMEIRA LIGA':9,'PORTUGAL - PREMIER LEAGUE':9,'NIGERIA - NPFL':10,'NIGERIA - PREMIER LEAGUE':10,'TURKEY - SUPER LIG':11,'TURKIYE - SÜPER LIG':11,'BELGIUM - PRO LEAGUE':12,'SCOTLAND - PREMIERSHIP':13};
