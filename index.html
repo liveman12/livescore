@@ -24,7 +24,11 @@ table{width:100%;border-collapse:collapse;background:#111;min-width:560px}th{col
 .odd{flex:1;background:#1a1a1a;color:#fff;text-decoration:none;padding:10px;border-radius:8px;text-align:center}
 .sub-in{display:inline-block;background:#00c853;color:#fff;padding:3px 8px;border-radius:12px;font-weight:bold;font-size:12px}
 .sub-out{display:inline-block;background:#e53935;color:#fff;padding:3px 8px;border-radius:12px;font-weight:bold;font-size:12px;margin-top:4px}
+#goalPop{position:fixed;top:35%;left:50%;transform:translate(-50%,-50%) scale(0);background:#00c853;color:#fff;padding:18px 22px;border-radius:16px;text-align:center;z-index:10000;box-shadow:0 0 30px #00c853;max-width:90%;pointer-events:none;opacity:0}
+#goalPop.show{animation:goalBounce .5s ease forwards}
+@keyframes goalBounce{0%{transform:translate(-50%,-50%) scale(0);opacity:0}50%{transform:translate(-50%,-50%) scale(1.15);opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
 </style></head><body>
+<div id="goalPop"></div>
 <audio id="goalAudio" preload="auto"><source src="https://se.kurashi-dougu-memo.com/_emdash/api/media/file/01MB2BSJAB8GHJ3RDM2G5QVAEV.mp3" type="audio/mpeg"></audio>
 <h1>DANIEL LIVESCORE</h1><div id="dates"></div>
 <div style="padding:0 8px"><button class="pill active" id="fAll" onclick="setF('all')">All Games</button><button class="pill" id="fLive" onclick="setF('live')">🔴 LIVE</button><button class="pill" id="fFin" onclick="setF('finished')">Finished</button><button class="pill" id="soundBtn" onclick="toggleSound()">🔊 Sound: OFF - Tap to ON</button></div>
@@ -40,15 +44,18 @@ if('scrollRestoration' in history)history.scrollRestoration='manual';
 var BET='https://reffpa.com/L?tag=d_6455173m_14987c_livescore2ka&site=6455173&ad=14987';
 var BW='https://bwredir.com/3uoP';
 var BOX=document.getElementById('box'),DATE='',F='all',LAST=null,LASTDATE='',CUR=null,FETCHING=false,LASTHTML='',CACHE={},DCACHE={};
-var PREV_SCORES={};
+var PREV_SCORES={},GOAL_TIMER=null;
 var SOUND_ON=false;try{SOUND_ON=localStorage.getItem('daniel_sound')==='on';}catch(e){}
 function toggleSound(){SOUND_ON=!SOUND_ON;try{localStorage.setItem('daniel_sound',SOUND_ON?'on':'off');}catch(e){}document.getElementById('soundBtn').textContent=SOUND_ON?'🔊 Sound: ON':'🔊 Sound: OFF - Tap to ON';if(SOUND_ON){unlockAudio();setTimeout(function(){speakGoal('GOAL!');},200);}}
 function initSoundBtn(){var b=document.getElementById('soundBtn');if(b)b.textContent=SOUND_ON?'🔊 Sound: ON':'🔊 Sound: OFF - Tap to ON';}
 function unlockAudio(){try{var a=document.getElementById('goalAudio');if(a){a.volume=1;a.play().then(function(){a.pause();a.currentTime=0;}).catch(function(){});}}catch(e){}}
 document.addEventListener('click',unlockAudio,{once:true});
+function cleanName(n){return String(n||'').replace(/ Football Club/gi,'').replace(/ Club de Fútbol/gi,'').trim();}
 function speakGoal(text){if(!SOUND_ON) return;try{var a=document.getElementById('goalAudio');if(a){a.currentTime=0;a.volume=1;var p=a.play();if(p&&p.catch){p.catch(function(){speakFallback();});}}else speakFallback();if(navigator.vibrate) navigator.vibrate([300,100,300]);}catch(e){ speakFallback(); }}
 function speakFallback(){try{var u=new SpeechSynthesisUtterance('GOAL!');u.rate=0.75;u.pitch=0.5;u.volume=1;u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
-function shoutGoalForMatch(m,teamName,scoreTxt){speakGoal('GOAL!');}
+// POPUP - SHOW ONLY CLUB WEY SCORE + SCORE - FOR CHELSEA VS ARSENAL AND ALL MATCHES
+function showGoalPop(team,scoreTxt,homeName,awayName){var pop=document.getElementById('goalPop');if(!pop)return;pop.innerHTML='<div style="font-size:34px;font-weight:900">⚽ GOAL!</div><div style="font-size:24px;font-weight:bold;margin-top:6px">'+team+'</div><div style="font-size:16px;font-weight:bold;margin-top:6px">'+homeName+' '+scoreTxt+' '+awayName+'</div>';pop.classList.remove('show');void pop.offsetWidth;pop.classList.add('show');clearTimeout(GOAL_TIMER);GOAL_TIMER=setTimeout(function(){pop.classList.remove('show');pop.style.opacity='0';pop.style.transform='translate(-50%,-50%) scale(0)';},4000);setTimeout(function(){pop.style.opacity='';},4200);}
+function shoutGoalForMatch(m,teamName,scoreTxt){var S=cleanName(teamName);var homeClean=cleanName(m.home.name);var awayClean=cleanName(m.away.name);showGoalPop(S,scoreTxt,homeClean,awayClean);speakGoal('GOAL!');}
 function checkGoals(matches){matches.forEach(function(m){var key=String(m.id);var hs=m.home.score||0,aws=m.away.score||0;if(PREV_SCORES[key]){var old=PREV_SCORES[key];if(hs>old.h){shoutGoalForMatch(m,m.home.name,hs+' - '+aws);}else if(aws>old.a){shoutGoalForMatch(m,m.away.name,hs+' - '+aws);}}PREV_SCORES[key]={h:hs,a:aws};});}
 var TOP={'EUROPE - CHAMPIONS LEAGUE':0,'EUROPE - EUROPA LEAGUE':1,'EUROPE - CONFERENCE LEAGUE':2,'ENGLAND - PREMIER LEAGUE':3,'SPAIN - LA LIGA':4,'SPAIN - LALIGA':4,'ITALY - SERIE A':5,'GERMANY - BUNDESLIGA':6,'FRANCE - LIGUE 1':7,'NETHERLANDS - EREDIVISIE':8,'PORTUGAL - PRIMEIRA LIGA':9,'PORTUGAL - PREMIER LEAGUE':9,'NIGERIA - NPFL':10,'NIGERIA - PREMIER LEAGUE':10,'TURKEY - SUPER LIG':11,'TURKIYE - SÜPER LIG':11,'BELGIUM - PRO LEAGUE':12,'SCOTLAND - PREMIERSHIP':13};
 function rank(k){return k in TOP?TOP[k]:999;}
