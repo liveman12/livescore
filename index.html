@@ -24,11 +24,7 @@ table{width:100%;border-collapse:collapse;background:#111;min-width:560px}th{col
 .odd{flex:1;background:#1a1a1a;color:#fff;text-decoration:none;padding:10px;border-radius:8px;text-align:center}
 .sub-in{display:inline-block;background:#00c853;color:#fff;padding:3px 8px;border-radius:12px;font-weight:bold;font-size:12px}
 .sub-out{display:inline-block;background:#e53935;color:#fff;padding:3px 8px;border-radius:12px;font-weight:bold;font-size:12px;margin-top:4px}
-#goalPop{position:fixed;top:35%;left:50%;transform:translate(-50%,-50%) scale(0);background:#00c853;color:#fff;padding:18px 22px;border-radius:16px;text-align:center;z-index:10000;box-shadow:0 0 30px #00c853;max-width:90%;pointer-events:none;opacity:0}
-#goalPop.show{animation:goalBounce .5s ease forwards}
-@keyframes goalBounce{0%{transform:translate(-50%,-50%) scale(0);opacity:0}50%{transform:translate(-50%,-50%) scale(1.15);opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
 </style></head><body>
-<div id="goalPop"></div>
 <h1>DANIEL LIVESCORE</h1><div id="dates"></div>
 <div style="padding:0 8px"><button class="pill active" id="fAll" onclick="setF('all')">All Games</button><button class="pill" id="fLive" onclick="setF('live')">🔴 LIVE</button><button class="pill" id="fFin" onclick="setF('finished')">Finished</button><button class="pill" id="soundBtn" onclick="toggleSound()">🔊 Sound: OFF - Tap to ON</button></div>
 <button class="big" id="rbtn" onclick="refresh()">↻ Refresh</button>
@@ -43,52 +39,16 @@ if('scrollRestoration' in history)history.scrollRestoration='manual';
 var BET='https://reffpa.com/L?tag=d_6455173m_14987c_livescore2ka&site=6455173&ad=14987';
 var BW='https://bwredir.com/3uoP';
 var BOX=document.getElementById('box'),DATE='',F='all',LAST=null,LASTDATE='',CUR=null,FETCHING=false,LASTHTML='',CACHE={},DCACHE={};
-var PREV_SCORES={},GOAL_TIMER=null;
+var PREV_SCORES={};
 var SOUND_ON=false;try{SOUND_ON=localStorage.getItem('daniel_sound')==='on';}catch(e){}
 function toggleSound(){SOUND_ON=!SOUND_ON;try{localStorage.setItem('daniel_sound',SOUND_ON?'on':'off');}catch(e){}document.getElementById('soundBtn').textContent=SOUND_ON?'🔊 Sound: ON':'🔊 Sound: OFF - Tap to ON';if(SOUND_ON){speakGoal('Sound is on. The boss is here.');}}
 function initSoundBtn(){var b=document.getElementById('soundBtn');if(b)b.textContent=SOUND_ON?'🔊 Sound: ON':'🔊 Sound: OFF - Tap to ON';}
 document.addEventListener('click',function(){if(SOUND_ON){try{var u=new SpeechSynthesisUtterance('');u.volume=0;speechSynthesis.speak(u);}catch(e){}}},{once:true});
-// --- MAN VOICE ONLY - NO FEMALE - NO DJ KHALED - SLOW - FOR ALL LEAGUES ---
-function cleanName(n){return String(n||'').replace(/ Football Club/gi,'').replace(/ Club de Fútbol/gi,'').replace(/ Football Club$/i,'').trim();}
+// --- MAN VOICE ONLY - NO FEMALE - SLOW - ONLY GOAL ---
 function pickManVoice(){try{var vs=speechSynthesis.getVoices()||[];if(!vs.length) return null;var female=['samantha','zira','aria','jenny','sonia','female','woman','girl','microsoft zira','google uk english female','google us english female','natasha','linda','susan','karen','emma','olivia','ava'];function isFemale(x){var n=(x.name||'').toLowerCase();for(var i=0;i<female.length;i++){if(n.indexOf(female[i])>-1) return true;}return false;}var males=vs.filter(function(x){return !isFemale(x);});if(!males.length) males=vs;var low=function(x){return (x.name||'').toLowerCase()+' '+(x.lang||'').toLowerCase();};var v=males.find(function(x){return low(x).indexOf('david')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=males.find(function(x){return low(x).indexOf('guy')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=males.find(function(x){return low(x).indexOf('ryan')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=males.find(function(x){return low(x).indexOf('christopher')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=males.find(function(x){return low(x).indexOf('mark')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=males.find(function(x){return (x.lang||'').toLowerCase()==='en-us'&&(x.name||'').toLowerCase().indexOf('male')>-1;});if(!v) v=males.find(function(x){return (x.lang||'').toLowerCase()==='en-us';});if(!v) v=males.find(function(x){return (x.lang||'').toLowerCase().indexOf('en-us')>-1;});return v||males[0]||null;}catch(e){return null;}}
 function speakGoal(text){if(!SOUND_ON) return;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text);var v=pickManVoice();if(v){u.voice=v;u.lang=v.lang;}else{u.lang='en-US';}u.rate=0.75;u.pitch=0.5;u.volume=1;speechSynthesis.speak(u);}catch(e){}}
-// POPUP - SHOWS CLUB NAME WEY SCORE + BOTH TEAMS
-function showGoalPop(scorer,team,scoreTxt,homeName,awayName,isDraw){var pop=document.getElementById('goalPop');if(!pop)return;var hName=homeName||team, aName=awayName||team;pop.innerHTML='<div style="font-size:34px;font-weight:900">⚽ GOAL!</div><div style="font-size:24px;font-weight:bold;margin-top:6px">'+team+'</div>'+(scorer?'<div style="font-size:15px;margin-top:4px">'+scorer+'</div>':'')+'<div style="font-size:16px;font-weight:bold;margin-top:6px">'+hName+' '+scoreTxt+' '+aName+'</div><div style="font-size:14px;margin-top:4px">'+(isDraw?'⚖️ IT IS A DRAW!':'')+'</div>';pop.classList.remove('show');void pop.offsetWidth;pop.classList.add('show');clearTimeout(GOAL_TIMER);GOAL_TIMER=setTimeout(function(){pop.classList.remove('show');pop.style.opacity='0';pop.style.transform='translate(-50%,-50%) scale(0)';},4000);setTimeout(function(){pop.style.opacity='';},4200);}
-// KILL LINES - WHEN TEAM DEY LEAD - NO DJ KHALED
-var KILL_LINES=[
-'{S} don kill {O}!',
-'{S} don show {O} pepper!',
-'{S} don wound {O}! Keeper dey beg!',
-'{S} na boss today! {O} no see ball!',
-'{S} don vex! {O} don collect!',
-'{S} don come form! {O} don suffer!',
-'{S} don scatter {O} defence!',
-'{S} don kill {O} for front of their fans!',
-'{S} don show {O} say dem be champion!',
-'{S} don finish {O}! Keeper don tire!',
-'{S} don give {O} wahala!',
-'{S} don put {O} for pocket!',
-'{S} don cook {O} like rice!',
-'{S} don press {O} neck! Keeper no fit breathe!',
-'{S} don slap {O} with goal!',
-'{S} don destroy {O}! Defence don run away!',
-'{S} don teach {O} lesson!',
-'{S} don break {O} heart! Fans dey cry!',
-'{S} don knock {O} down!',
-'{S} don show {O} who be boss!'
-];
-// DRAW LINES - ANY MINUTE WEY SCORE ENTER DRAW - 56 OR ANY MINUTE
-var DRAW_LINES=[
-'E don enter draw! {S} don equalize! Score na {SC}! Game don start again!',
-'Goal! {S} don score! E don enter draw! {SC}! Nobody dey win again!',
-'{S} don bring am back! E don enter draw! {SC}! Wahala don start!',
-'Equalizer! {S} don equalize! E don enter draw! {SC}! Match don hot!',
-'{S} don reply {O}! E don enter draw! {SC}! No team dey smile again!',
-'Draw game! {S} don score! E don enter draw! {SC}! Who go win now?',
-'{S} no gree! E don enter draw! {SC}! This match no go easy!',
-'{S} don catch {O}! E don enter draw! {SC}! Fans don stand up!'
-];
-async function shoutGoalForMatch(m,teamName,scoreTxt){var scorer='';try{var j=await get('/api?type=details&match_id='+m.id);var ev=(j.data&&j.data.events)||[];var goals=ev.filter(function(e){return String(e.type||'').toLowerCase()==='goal'||String(e.type||'').toLowerCase()==='own_goal';});if(goals.length){var last=goals[goals.length-1];var dt=last.detail||{};scorer=nm(dt.player)||'';}}catch(e){}var rawOther=(m.home.name===teamName)?m.away.name:m.home.name;var S=cleanName(teamName);var O=cleanName(rawOther);var homeClean=cleanName(m.home.name);var awayClean=cleanName(m.away.name);var isDraw=(m.home.score===m.away.score);var speakText='';if(isDraw){var dline=DRAW_LINES[Math.floor(Math.random()*DRAW_LINES.length)];dline=dline.split('{S}').join(S).split('{O}').join(O).split('{SC}').join(scoreTxt);speakText=scorer?('Goal! '+scorer+' scores for '+S+'! '+dline):('Goal! '+dline);}else{var kline=KILL_LINES[Math.floor(Math.random()*KILL_LINES.length)];kline=kline.split('{S}').join(S).split('{O}').join(O);speakText=scorer?('Goal! '+scorer+' scores for '+S+'! '+kline+' Score is '+scoreTxt+'.'):('Goal! '+S+' have scored! '+kline+' Score is '+scoreTxt+'.');}showGoalPop(scorer,S,scoreTxt,homeClean,awayClean,isDraw);speakGoal(speakText);}
+// ONLY GOAL - NO TEAM NAME - NO SCORE - NO POPUP - NO KILL
+function shoutGoalForMatch(m,teamName,scoreTxt){speakGoal('GOAL!');}
 function checkGoals(matches){matches.forEach(function(m){var key=String(m.id);var hs=m.home.score||0,aws=m.away.score||0;if(PREV_SCORES[key]){var old=PREV_SCORES[key];if(hs>old.h){shoutGoalForMatch(m,m.home.name,hs+' - '+aws);}else if(aws>old.a){shoutGoalForMatch(m,m.away.name,hs+' - '+aws);}}PREV_SCORES[key]={h:hs,a:aws};});}
 var TOP={'EUROPE - CHAMPIONS LEAGUE':0,'EUROPE - EUROPA LEAGUE':1,'EUROPE - CONFERENCE LEAGUE':2,'ENGLAND - PREMIER LEAGUE':3,'SPAIN - LA LIGA':4,'SPAIN - LALIGA':4,'ITALY - SERIE A':5,'GERMANY - BUNDESLIGA':6,'FRANCE - LIGUE 1':7,'NETHERLANDS - EREDIVISIE':8,'PORTUGAL - PRIMEIRA LIGA':9,'PORTUGAL - PREMIER LEAGUE':9,'NIGERIA - NPFL':10,'NIGERIA - PREMIER LEAGUE':10,'TURKEY - SUPER LIG':11,'TURKIYE - SÜPER LIG':11,'BELGIUM - PRO LEAGUE':12,'SCOTLAND - PREMIERSHIP':13};
 function rank(k){return k in TOP?TOP[k]:999;}
