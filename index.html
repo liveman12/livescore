@@ -43,130 +43,34 @@ if('scrollRestoration' in history)history.scrollRestoration='manual';
 var BET='https://reffpa.com/L?tag=d_6455173m_14987c_livescore2ka&site=6455173&ad=14987';
 var BW='https://bwredir.com/3uoP';
 var BOX=document.getElementById('box'),DATE='',F='all',LAST=null,LASTDATE='',CUR=null,FETCHING=false,LASTHTML='',CACHE={},DCACHE={};
-var PREV_SCORES={},GOAL_TIMER=null,PREV_FIN={},FT_SPOKEN={};
+var PREV_SCORES={},GOAL_TIMER=null;
 var SOUND_ON=false;try{SOUND_ON=localStorage.getItem('daniel_sound')==='on';}catch(e){}
-function toggleSound(){SOUND_ON=!SOUND_ON;try{localStorage.setItem('daniel_sound',SOUND_ON?'on':'off');}catch(e){}document.getElementById('soundBtn').textContent=SOUND_ON?'🔊 Sound: ON':'🔊 Sound: OFF - Tap to ON';if(SOUND_ON){speakGoal('Livescore sound is now on! The boss is here! Huh!');}}
+function toggleSound(){SOUND_ON=!SOUND_ON;try{localStorage.setItem('daniel_sound',SOUND_ON?'on':'off');}catch(e){}document.getElementById('soundBtn').textContent=SOUND_ON?'🔊 Sound: ON':'🔊 Sound: OFF - Tap to ON';if(SOUND_ON){speakGoal('DJ Khaled! We The Best! Sound is on! Another one!');}}
 function initSoundBtn(){var b=document.getElementById('soundBtn');if(b)b.textContent=SOUND_ON?'🔊 Sound: ON':'🔊 Sound: OFF - Tap to ON';}
 document.addEventListener('click',function(){if(SOUND_ON){try{var u=new SpeechSynthesisUtterance('');u.volume=0;speechSynthesis.speak(u);}catch(e){}}},{once:true});
-// --- USA MAN VOICE - DEEP LIKE RICK ROSS - NO PIDGIN - 50 + 50 FUNNY ---
-function pickBossVoice(){try{var vs=speechSynthesis.getVoices()||[];if(!vs.length) return null;var low=function(x){return (x.name||'').toLowerCase()+' '+(x.lang||'').toLowerCase();};var v=vs.find(function(x){return low(x).indexOf('david')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=vs.find(function(x){return low(x).indexOf('guy')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=vs.find(function(x){return low(x).indexOf('ryan')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=vs.find(function(x){return low(x).indexOf('christopher')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=vs.find(function(x){return low(x).indexOf('mark')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=vs.find(function(x){return (x.lang||'').toLowerCase()==='en-us'&&(x.name||'').toLowerCase().indexOf('male')>-1;});if(!v) v=vs.find(function(x){return (x.lang||'').toLowerCase()==='en-us';});if(!v) v=vs.find(function(x){return (x.lang||'').toLowerCase().indexOf('en-us')>-1;});return v||null;}catch(e){return null;}}
-function speakGoal(text){if(!SOUND_ON) return;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text);var v=pickBossVoice();if(v){u.voice=v;u.lang=v.lang;}else{u.lang='en-US';}u.rate=0.88;u.pitch=0.5;u.volume=1;speechSynthesis.speak(u);}catch(e){}}
-function showGoalPop(scorer,team,scoreTxt){var pop=document.getElementById('goalPop');if(!pop)return;pop.innerHTML='<div style="font-size:34px;font-weight:900">⚽ GOAL!</div><div style="font-size:22px;font-weight:bold;margin-top:6px">'+(scorer||team)+'</div><div style="font-size:14px;margin-top:4px">'+(scorer?team+' • ':'')+scoreTxt+'</div>';pop.classList.remove('show');void pop.offsetWidth;pop.classList.add('show');clearTimeout(GOAL_TIMER);GOAL_TIMER=setTimeout(function(){pop.classList.remove('show');pop.style.opacity='0';pop.style.transform='translate(-50%,-50%) scale(0)';},4000);setTimeout(function(){pop.style.opacity='';},4200);}
-function showFTPop(title,sub){var pop=document.getElementById('goalPop');if(!pop)return;pop.innerHTML='<div style="font-size:30px;font-weight:900">⏱️ FULL TIME</div><div style="font-size:20px;font-weight:bold;margin-top:6px">'+title+'</div><div style="font-size:14px;margin-top:4px">'+sub+'</div>';pop.classList.remove('show');void pop.offsetWidth;pop.classList.add('show');clearTimeout(GOAL_TIMER);GOAL_TIMER=setTimeout(function(){pop.classList.remove('show');pop.style.opacity='0';pop.style.transform='translate(-50%,-50%) scale(0)';},5000);setTimeout(function(){pop.style.opacity='';},5200);}
-// 50 GOAL ENGLISH FUNNY - BOSS STYLE
-var GOAL_JOKES=[
-'The goalkeeper just stood there like he was watching a movie! Huh!',
-'He kicked it so hard, the ball is still looking for the net! Huh!',
-'The defenders were on holiday, nobody marked him!',
-'The fans are dancing, the other fans are pretending they did not see it!',
-'Even the referee is smiling, what a finish!',
-'The keeper dived the wrong way, he went to buy bread! Huh!',
-'That shot was so sweet, even the goalpost is clapping!',
-'The keeper is still searching for the ball in his pocket!',
-'The fans are shouting so loud, my ear is ringing!',
-'He did not even celebrate, he knew it was too easy! Boss move!',
-'The coach is jumping like a small child!',
-'If that goal was food, everybody would want to eat it! Huh!',
-'The net is still shaking, what a power shot!',
-'The defenders are looking at each other, who was supposed to mark him?',
-'The keeper tried to catch it with his eyes closed!',
-'That was a rocket, not a shot! Huh!',
-'The other fans are quiet now, you can hear a pin drop!',
-'He put the ball exactly where the keeper cannot reach, top corner!',
-'The crowd is going mad, everybody is hugging everybody!',
-'The keeper is on the ground, the ball is in the net, everybody is happy!',
-'That is a goal you will watch 100 times on replay!',
-'He just embarrassed the whole defence! Huh!',
-'The ball went in so fast, the camera missed it!',
-'What a finish, even the other team is clapping!',
-'The keeper is asking the referee, what happened?',
-'He scores and runs like he won the lottery!',
-'The stadium is shaking, the fans cannot believe it!',
-'That goal deserves a standing ovation!',
-'The defenders are tired, they cannot chase him again!',
-'He received the ball, one touch, boom, goal! Huh!',
-'The keeper is still looking at the sky, wondering what happened!',
-'That is pure class, pure magic!',
-'The other team need to wake up, they are sleeping!',
-'He dribbled past everybody like they were cones!',
-'The fans are singing his name already!',
-'The ball hit the net so hard, the net wants to run away!',
-'What a header, what a jump, what a goal!',
-'He is on fire today, nobody can stop him! Huh!',
-'The keeper is blaming his defenders, the defenders are blaming the keeper!',
-'That goal is too sweet, too clean, too perfect!',
-'The whole bench is on the pitch celebrating!',
-'He waited, he waited, then he punished them!',
-'The commentators are screaming, the fans are screaming!',
-'That is goal number one, more are coming! Huh!',
-'The keeper tried his best, but his best was not enough!',
-'He turned, he shot, he scored, simple!',
-'The stadium announcer is shouting his name!',
-'That goal will be on highlights all week!',
-'Even the ball boy is celebrating!',
-'This is why we love football! What a goal! Huh!'
+// --- DJ KHALED VOICE - LOUD, FUNNY, FOR ALL LEAGUES - NO FT ---
+function cleanName(n){return String(n||'').replace(/ Football Club/gi,'').replace(/ Club de Fútbol/gi,'').replace(/ Football Club$/i,'').trim();}
+function pickDJVoice(){try{var vs=speechSynthesis.getVoices()||[];if(!vs.length) return null;var low=function(x){return (x.name||'').toLowerCase()+' '+(x.lang||'').toLowerCase();};var v=vs.find(function(x){return low(x).indexOf('david')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=vs.find(function(x){return low(x).indexOf('guy')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=vs.find(function(x){return low(x).indexOf('ryan')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=vs.find(function(x){return low(x).indexOf('christopher')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=vs.find(function(x){return low(x).indexOf('mark')>-1&&low(x).indexOf('en-us')>-1;});if(!v) v=vs.find(function(x){return (x.lang||'').toLowerCase()==='en-us'&&(x.name||'').toLowerCase().indexOf('male')>-1;});if(!v) v=vs.find(function(x){return (x.lang||'').toLowerCase()==='en-us';});if(!v) v=vs.find(function(x){return (x.lang||'').toLowerCase().indexOf('en-us')>-1;});return v||null;}catch(e){return null;}}
+function speakGoal(text){if(!SOUND_ON) return;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text);var v=pickDJVoice();if(v){u.voice=v;u.lang=v.lang;}else{u.lang='en-US';}u.rate=1.05;u.pitch=1.1;u.volume=1;speechSynthesis.speak(u);}catch(e){}}
+// POPUP SHOWS BOTH TEAMS
+function showGoalPop(scorer,team,otherTeam,scoreTxt,homeName,awayName){var pop=document.getElementById('goalPop');if(!pop)return;var hName=homeName||team, aName=awayName||otherTeam;pop.innerHTML='<div style="font-size:34px;font-weight:900">⚽ GOAL!</div><div style="font-size:22px;font-weight:bold;margin-top:6px">'+(scorer||team)+'</div><div style="font-size:16px;font-weight:bold;margin-top:6px">'+hName+' '+scoreTxt+' '+aName+'</div><div style="font-size:13px;margin-top:4px">DJ KHALED • ANOTHER ONE!</div>';pop.classList.remove('show');void pop.offsetWidth;pop.classList.add('show');clearTimeout(GOAL_TIMER);GOAL_TIMER=setTimeout(function(){pop.classList.remove('show');pop.style.opacity='0';pop.style.transform='translate(-50%,-50%) scale(0)';},4000);setTimeout(function(){pop.style.opacity='';},4200);}
+// DJ KHALED KILL LINES - FOR ALL LEAGUES - USES SHORT NAMES ONLY
+var DJ_LINES=[
+'ANOTHER ONE! {S} don kill {O}! DJ Khaled! We The Best!',
+'ANOTHER ONE! {S} don show {O} pepper! DJ Khaled! We The Best!',
+'ANOTHER ONE! {S} don wound {O}! Keeper dey beg! We The Best!',
+'ANOTHER ONE! {S} na boss today! {O} no see ball! DJ Khaled!',
+'ANOTHER ONE! {S} don vex! {O} don collect! We The Best!',
+'ANOTHER ONE! {S} don come form! {O} don suffer! DJ Khaled!',
+'ANOTHER ONE! {S} don scatter {O} defence! We The Best!',
+'ANOTHER ONE! {S} don kill {O} for front of their fans! DJ Khaled!',
+'ANOTHER ONE! {S} don show {O} say dem be champion! We The Best!',
+'ANOTHER ONE! {S} don finish {O}! Keeper don tire! DJ Khaled!',
+'ANOTHER ONE! {S} don give {O} wahala! We The Best!',
+'ANOTHER ONE! {S} don put {O} for pocket! DJ Khaled! We The Best!'
 ];
-async function shoutGoalForMatch(m,teamName,scoreTxt){var scorer='';try{var j=await get('/api?type=details&match_id='+m.id);var ev=(j.data&&j.data.events)||[];var goals=ev.filter(function(e){return String(e.type||'').toLowerCase()==='goal'||String(e.type||'').toLowerCase()==='own_goal';});if(goals.length){var last=goals[goals.length-1];var dt=last.detail||{};scorer=nm(dt.player)||'';}}catch(e){}var otherTeam=(m.home.name===teamName)?m.away.name:m.home.name;var joke=GOAL_JOKES[Math.floor(Math.random()*GOAL_JOKES.length)];var speakText=scorer?('Goal! '+scorer+' scores for '+teamName+'! '+joke+' Score is '+scoreTxt+' against '+otherTeam+'!'):('Goal! '+teamName+' have scored! Score is now '+scoreTxt+' against '+otherTeam+'!');showGoalPop(scorer,teamName,scoreTxt);speakGoal(speakText);}
+async function shoutGoalForMatch(m,teamName,scoreTxt){var scorer='';try{var j=await get('/api?type=details&match_id='+m.id);var ev=(j.data&&j.data.events)||[];var goals=ev.filter(function(e){return String(e.type||'').toLowerCase()==='goal'||String(e.type||'').toLowerCase()==='own_goal';});if(goals.length){var last=goals[goals.length-1];var dt=last.detail||{};scorer=nm(dt.player)||'';}}catch(e){}var rawOther=(m.home.name===teamName)?m.away.name:m.home.name;var S=cleanName(teamName);var O=cleanName(rawOther);var homeClean=cleanName(m.home.name);var awayClean=cleanName(m.away.name);var line=DJ_LINES[Math.floor(Math.random()*DJ_LINES.length)];line=line.split('{S}').join(S).split('{O}').join(O);var speakText=scorer?('ANOTHER ONE! '+scorer+' scores for '+S+'! '+line+' Score is '+scoreTxt+'!'):line+' Score is '+scoreTxt+'!';showGoalPop(scorer,S,O,scoreTxt,homeClean,awayClean);speakGoal(speakText);}
 function checkGoals(matches){matches.forEach(function(m){var key=String(m.id);var hs=m.home.score||0,aws=m.away.score||0;if(PREV_SCORES[key]){var old=PREV_SCORES[key];if(hs>old.h){shoutGoalForMatch(m,m.home.name,hs+' - '+aws);}else if(aws>old.a){shoutGoalForMatch(m,m.away.name,hs+' - '+aws);}}PREV_SCORES[key]={h:hs,a:aws};});}
-// 50 FT ENGLISH FUNNY - BOSS STYLE - 20 HOME + 20 AWAY + 10 DRAW
-var FT_HOME=[
-'Go and celebrate! The away fans, do not cry, your team will try again next week! Huh!',
-'Came to play, but we came to win!',
-'Please go home quietly, no fight today!',
-'The home fans are singing, the away fans are silent! What a match!',
-'Tried, they ran, they fell, but they still lost!',
-'The coach is dancing, the players are dancing, everybody is dancing!',
-'Do not throw your phone, it is just football!',
-'Home sweet home, three points in the bag! Huh!',
-'Will be thinking about this match all night!',
-'The stadium is still shaking, what a win!',
-'Came, they saw, they lost!',
-'The fans have been waiting for this win, now they can sleep happy!',
-'Defence was like open door today!',
-'The referee blows, the fans blow up in joy!',
-'Need to go and practise again!',
-'What a performance, what a team, what a night!',
-'Fans are already checking next match date!',
-'Did not come to joke, they came to win! Huh!',
-'If this was a boxing match, it would be knockout!',
-'Celebrate, shout, sing, your team has won!'
-];
-var FT_AWAY=[
-'Fans are shouting everywhere! Home fans, go and hide your face, your team lost at home!',
-'Had home advantage, but they still lost!',
-'Do not throw your phone, it is just football!',
-'They came to enemy house and stole all three points! Huh!',
-'Fans are quiet, you can hear the away fans singing!',
-'What a away performance, what a win!',
-'Will be asking, what happened at home?',
-'The away bus will be dancing all the way home!',
-'Had the crowd, but we had the goals!',
-'Home fans are going home sad, away fans are going home happy!',
-'Did not come to joke, they came to collect points! Huh!',
-'The stadium is silent, except for the away fans!',
-'Need to apologise to their fans!',
-'Big win, big celebration, big three points!',
-'Home team tried, but the away team was stronger!',
-'Away fans travelled far, and they are going home smiling!',
-'If this was a movie, the away team is the hero!',
-'Steal the points, steal the show, steal the win! Huh!',
-'Do not worry, next week is another chance!',
-'What a away day, what a result, what a team!'
-];
-var FT_DRAW=[
-'Nobody wins, everybody goes home angry and happy at the same time!',
-'Both teams tried, both teams scored, nobody won!',
-'The fans wanted a winner, but football said no!',
-'One point each, nobody is happy, nobody is sad!',
-'They shared the points like they shared the ball!',
-'The referee blows, the fans sigh, it is a draw!',
-'Both teams go home with one point and plenty of stories!',
-'Nobody won, but everybody watched a good match!',
-'The coaches will be happy and angry at the same time!',
-'Next time, somebody must win! Huh!'
-];
-function speakFT(m){var key=String(m.id);if(FT_SPOKEN[key])return;FT_SPOKEN[key]=true;var hs=m.home.score||0,aws=m.away.score||0;var sc=hs+' - '+aws;var txt='',title='';if(hs>aws){txt='Full time! '+m.home.name+' beat '+m.away.name+' '+sc+'! '+FT_HOME[Math.floor(Math.random()*FT_HOME.length)];title=m.home.name+' win!';}else if(aws>hs){txt='Full time! '+m.away.name+' beat '+m.home.name+' '+sc+'! '+FT_AWAY[Math.floor(Math.random()*FT_AWAY.length)];title=m.away.name+' win!';}else{txt='Full time! It ends '+m.home.name+' '+sc+' '+m.away.name+'! '+FT_DRAW[Math.floor(Math.random()*FT_DRAW.length)];title='It ends in a draw';}showFTPop(title,m.home.name+' '+sc+' '+m.away.name);speakGoal(txt);}
-function checkFinished(matches){matches.forEach(function(m){var key=String(m.id);var fin=isFin(m);if(fin&&PREV_FIN[key]===false){speakFT(m);}if(PREV_FIN[key]===undefined){PREV_FIN[key]=fin;}else{PREV_FIN[key]=fin;}});}
 var TOP={'EUROPE - CHAMPIONS LEAGUE':0,'EUROPE - EUROPA LEAGUE':1,'EUROPE - CONFERENCE LEAGUE':2,'ENGLAND - PREMIER LEAGUE':3,'SPAIN - LA LIGA':4,'SPAIN - LALIGA':4,'ITALY - SERIE A':5,'GERMANY - BUNDESLIGA':6,'FRANCE - LIGUE 1':7,'NETHERLANDS - EREDIVISIE':8,'PORTUGAL - PRIMEIRA LIGA':9,'PORTUGAL - PREMIER LEAGUE':9,'NIGERIA - NPFL':10,'NIGERIA - PREMIER LEAGUE':10,'TURKEY - SUPER LIG':11,'TURKIYE - SÜPER LIG':11,'BELGIUM - PRO LEAGUE':12,'SCOTLAND - PREMIERSHIP':13};
 function rank(k){return k in TOP?TOP[k]:999;}
 var FLAGS={'england':'gb-eng','scotland':'gb-sct','wales':'gb-wls','spain':'es','germany':'de','france':'fr','italy':'it','netherlands':'nl','portugal':'pt','turkey':'tr','turkiye':'tr','belgium':'be','ireland':'ie','austria':'at','switzerland':'ch','greece':'gr','croatia':'hr','serbia':'rs','bulgaria':'bg','romania':'ro','hungary':'hu','poland':'pl','czech republic':'cz','czechia':'cz','slovakia':'sk','slovenia':'si','ukraine':'ua','russia':'ru','denmark':'dk','sweden':'se','norway':'no','finland':'fi','iceland':'is','albania':'al','cyprus':'cy','israel':'il','saudi arabia':'sa','qatar':'qa','egypt':'eg','morocco':'ma','algeria':'dz','tunisia':'tn','nigeria':'ng','ghana':'gh','kenya':'ke','south africa':'za','cameroon':'cm','senegal':'sn','usa':'us','united states':'us','mexico':'mx','canada':'ca','brazil':'br','argentina':'ar','chile':'cl','colombia':'co','peru':'pe','india':'in','thailand':'th','china':'cn','japan':'jp','south korea':'kr','australia':'au','europe':'eu','world':'un','bahrain':'bh'};
@@ -186,10 +90,10 @@ function setD(o){var nd=lagos(o);if(nd===DATE&&!CUR)return;DATE=nd;F=o<0?'finish
 function setF(f){if(F===f&&!CUR)return;F=f;CUR=null;LASTHTML='';sync();history.pushState({view:'list',date:DATE,filter:F,y:0},'','#'+DATE+'-'+F);scrollTo(0,0);if(LAST&&LASTDATE===DATE)show(LAST);else load();}
 function sync(){fAll.className='pill'+(F==='all'?' active':'');fLive.className='pill'+(F==='live'?' active':'');fFin.className='pill'+(F==='finished'?' active':'');}
 async function load(){if(FETCHING)return;FETCHING=true;var d=DATE,j=await get('/api?type=matches&date='+d);FETCHING=false;if(!j.success){if(!LAST||LASTDATE!==d)BOX.innerHTML='<div class="info">Failed: '+(j.message||'')+'</div>';return;}LAST=j;LASTDATE=d;if(window.requestIdleCallback)requestIdleCallback(function(){try{sessionStorage.setItem('m'+d,JSON.stringify(j));}catch(e){}});if(!CUR&&DATE===d)show(j);}
-function show(j){var all=((j.data&&j.data.matches)||[]).filter(function(m){return m.home&&m.away&&m.league;});checkGoals(all);checkFinished(all);if(F==='live')all=all.filter(function(m){return isLive(m.status);});else if(F==='finished')all=all.filter(isFin);else if(F==='upcoming')all=all.filter(function(m){return !isFin(m)&&!isLive(m.status);});var g={},keys=[];all.forEach(function(m){var ln=m.league.name.toUpperCase();if((m.league.country||'').toLowerCase()==='portugal'&&ln==='PREMIER LEAGUE')ln='PRIMEIRA LIGA';var k=(m.league.country||'World').toUpperCase()+' - '+ln;if(!g[k]){g[k]=[];keys.push(k);}g[k].push(m);});keys.sort(function(a,b){return rank(a)-rank(b)||a.localeCompare(b);});var h=bet()+betW(),now=Date.now();keys.forEach(function(k,i){var f=g[k][0];if(i&&i%6===0)h+=(i%12===0?bet():betW());h+='<div class="league">'+flag(f.league.country)+k+'</div>';g[k].forEach(function(m){var fin=isFin(m),live=isLive(m.status),sc=(fin||live)?(m.home.score||0)+' - '+(m.away.score||0):'-';var ht=(m.halftime&&m.halftime.home!=null&&m.halftime.away!=null)?m.halftime.home+' - '+m.halftime.away:'';var est='LIVE',km=String(m.kickoff||'').match(/(\d{1,2}):(\d{2})/);if(live&&km&&DATE===lagos(0)){var dp=DATE.split('-'),diff=Math.floor((now-Date.UTC(+dp[0],+dp[1]-1,+dp[2],+km[1],+km[2]))/60000);if(diff>0){if(diff>=45&&diff<=60)est='HT';else{var adj=diff>60?diff-15:diff;est=adj>90?'90+':Math.max(1,adj)+"'";}}}var min=fin?'FT':live?((m.status.display&&/\d/.test(m.status.display))?m.status.display:(m.status.minute?m.status.minute+"'":est)):addH(m.kickoff);h+='<div class="match" onclick="detail(\''+m.id+'\',\''+esc(k)+'\',\''+(m.kickoff||'')+'\',\''+esc(m.league.country)+'\',\''+m.league.id+'\',\''+ht+'\',\''+sc+'\','+(fin?1:0)+',\''+m.home.id+'\')"><div class="time '+(live?'live tick':'')+'" data-min="'+(live?parseInt(min)||0:0)+'" data-at="'+now+'">'+min+'</div><div class="teams"><div class="row">'+logo(m.home.logo,m.home.id)+m.home.name+'</div><div class="row">'+logo(m.away.logo,m.away.id)+m.away.name+'</div></div><div class="score"><b>'+sc+'</b></div></div>';});});if(!all.length)h='<div class="info">No matches</div>';if(h!==LASTHTML){LASTHTML=h;var y=scrollY;BOX.innerHTML=h;scrollTo(0,y);}}
+function show(j){var all=((j.data&&j.data.matches)||[]).filter(function(m){return m.home&&m.away&&m.league;});checkGoals(all);if(F==='live')all=all.filter(function(m){return isLive(m.status);});else if(F==='finished')all=all.filter(isFin);else if(F==='upcoming')all=all.filter(function(m){return !isFin(m)&&!isLive(m.status);});var g={},keys=[];all.forEach(function(m){var ln=m.league.name.toUpperCase();if((m.league.country||'').toLowerCase()==='portugal'&&ln==='PREMIER LEAGUE')ln='PRIMEIRA LIGA';var k=(m.league.country||'World').toUpperCase()+' - '+ln;if(!g[k]){g[k]=[];keys.push(k);}g[k].push(m);});keys.sort(function(a,b){return rank(a)-rank(b)||a.localeCompare(b);});var h=bet()+betW(),now=Date.now();keys.forEach(function(k,i){var f=g[k][0];if(i&&i%6===0)h+=(i%12===0?bet():betW());h+='<div class="league">'+flag(f.league.country)+k+'</div>';g[k].forEach(function(m){var fin=isFin(m),live=isLive(m.status),sc=(fin||live)?(m.home.score||0)+' - '+(m.away.score||0):'-';var ht=(m.halftime&&m.halftime.home!=null&&m.halftime.away!=null)?m.halftime.home+' - '+m.halftime.away:'';var est='LIVE',km=String(m.kickoff||'').match(/(\d{1,2}):(\d{2})/);if(live&&km&&DATE===lagos(0)){var dp=DATE.split('-'),diff=Math.floor((now-Date.UTC(+dp[0],+dp[1]-1,+dp[2],+km[1],+km[2]))/60000);if(diff>0){if(diff>=45&&diff<=60)est='HT';else{var adj=diff>60?diff-15:diff;est=adj>90?'90+':Math.max(1,adj)+"'";}}}var min=fin?'FT':live?((m.status.display&&/\d/.test(m.status.display))?m.status.display:(m.status.minute?m.status.minute+"'":est)):addH(m.kickoff);h+='<div class="match" onclick="detail(\''+m.id+'\',\''+esc(k)+'\',\''+(m.kickoff||'')+'\',\''+esc(m.league.country)+'\',\''+m.league.id+'\',\''+ht+'\',\''+sc+'\','+(fin?1:0)+',\''+m.home.id+'\')"><div class="time '+(live?'live tick':'')+'" data-min="'+(live?parseInt(min)||0:0)+'" data-at="'+now+'">'+min+'</div><div class="teams"><div class="row">'+logo(m.home.logo,m.home.id)+m.home.name+'</div><div class="row">'+logo(m.away.logo,m.away.id)+m.away.name+'</div></div><div class="score"><b>'+sc+'</b></div></div>';});});if(!all.length)h='<div class="info">No matches</div>';if(h!==LASTHTML){LASTHTML=h;var y=scrollY;BOX.innerHTML=h;scrollTo(0,y);}}
 function nav(t){history.pushState({view:'detail',tab:t,cur:{id:CUR.id,label:CUR.label,kick:CUR.kick,country:CUR.country,league:CUR.league,ht:CUR.ht,sc:CUR.sc,fin:CUR.fin,home_id:CUR.home_id}},'','#detail-'+t);}
 async function detail(id,label,kick,country,league,ht,sc,fin,home_id){var mm=LAST&&LAST.data&&LAST.data.matches?LAST.data.matches.find(function(x){return String(x.id)===String(id);}):null;CUR={id:id,label:label,kick:kick,country:country,league:league,ht:ht,sc:sc,fin:fin,home_id:home_id,m:mm,tab:'table'};history.replaceState({view:'list',date:DATE,filter:F,y:scrollY},'','#'+DATE);nav('table');scrollTo(0,0);if(DCACHE[id]){CUR.j=DCACHE[id];renderDetail();}else if(mm)renderDetail();else BOX.innerHTML='<div class="info">Loading...</div>';fetchDetail();loadTab('table');}
-async function fetchDetail(){if(!CUR||!CUR.id)return;var id=CUR.id,j=await get('/api?type=details&match_id='+id);if(!CUR||CUR.id!==id)return;if(!j.success||!j.data||!j.data.header){if(!CUR.j||CUR.j._fallback){if(CUR.m)renderDetail();else BOX.innerHTML='<div class="info">Failed to load match: '+(j.message||'no header')+'</div>';}return;}CUR.j=j;DCACHE[id]=j;CUR.html='';renderDetail();try{var hd=j.data.header;var fm={id:id,home:{name:hd.home.name,score:hd.home.score},away:{name:hd.away.name,score:hd.away.score},status:hd.status};var fk=String(id);if(isFin(fm)&&PREV_FIN[fk]===false){speakFT(fm);}if(PREV_FIN[fk]===undefined)PREV_FIN[fk]=isFin(fm);else PREV_FIN[fk]=isFin(fm);}catch(e){}}
+async function fetchDetail(){if(!CUR||!CUR.id)return;var id=CUR.id,j=await get('/api?type=details&match_id='+id);if(!CUR||CUR.id!==id)return;if(!j.success||!j.data||!j.data.header){if(!CUR.j||CUR.j._fallback){if(CUR.m)renderDetail();else BOX.innerHTML='<div class="info">Failed to load match: '+(j.message||'no header')+'</div>';}return;}CUR.j=j;DCACHE[id]=j;CUR.html='';renderDetail();}
 function needTab(t){return t!=='stats'&&t!=='summary';}
 function setTab(t){if(!CUR||CUR.tab===t)return;CUR.tab=t;nav(t);CUR.html='';renderDetail();if(needTab(t)&&!CUR[t])loadTab(t);}
 async function loadTab(t){if(!CUR)return;var id=CUR.id;var j=t==='table'?await get('/api?type=standings&league_id='+encodeURIComponent(CUR.league)+'&team_id='+encodeURIComponent(CUR.home_id||''),true):await get('/api?type='+t+'&match_id='+id,true);if(!CUR||CUR.id!==id)return;CUR[t]=j;CUR.html='';if(CUR.tab===t)renderDetail();}
